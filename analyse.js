@@ -86,7 +86,7 @@ const wdIdx = d => (parse(d).getDay() + 6) % 7;
 const metaOf = k => k === 'index' ? { min: 0, max: 10, step: 1, def: 5, fmt: v => f1(v) } : sliderMeta(k);
 const fS = (k, v) => SLIDER_OPTS[k] ? SLIDER_OPTS[k].fmt(v) : f1(v);
 const nrm = (k, v) => { const m = metaOf(k); return (v - m.min) / (m.max - m.min) * 10; };
-function diffTxt(k, d) { const a = Math.abs(d); return k === 'schlafdauer' ? f1(a) + ' h' : (k === 'bett' || k === 'aufstehen') ? Math.round(a) + ' Min' : f1(a); }
+function diffTxt(k, d) { const a = Math.abs(d); return (k === 'schlafdauer' || k === 'sex_zeit') ? f1(a) + ' h' : (k === 'bett' || k === 'aufstehen') ? Math.round(a) + ' Min' : f1(a); }
 
 function rangeInfo() {
   const t = today(); let start;

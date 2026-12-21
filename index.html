@@ -543,8 +543,10 @@ const ACTS = [['arbeit', 'Arbeit'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it',
 const SYMPTOMS = [['kopf', 'Kopfschmerzen'], ['muskel', 'Muskelkater'], ['hals', 'Halsschmerzen']];
 const clockFmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
 /* Regler ohne Eintrag hier laufen von 0 bis 10. Zeiten: Bettzeit in Minuten ab 18:00, Aufstehzeit in Minuten ab 00:00. */
+const hFmt = v => String(Math.round(v * 10) / 10).replace('.', ',') + ' h';
 const SLIDER_OPTS = {
-  schlafdauer: { min: 0, max: 12, step: 0.5, def: 7.5, fmt: v => String(Math.round(v * 10) / 10).replace('.', ',') + ' h' },
+  schlafdauer: { min: 0, max: 12, step: 0.5, def: 7.5, fmt: v => hFmt(v) },
+  sex_zeit: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
   bett: { min: 0, max: 720, step: 15, def: 300, fmt: v => clockFmt(1080 + v) },
   aufstehen: { min: 180, max: 720, step: 15, def: 420, fmt: v => clockFmt(v) }
 };
@@ -557,7 +559,7 @@ const SLIDER_GROUPS = [
   ['Gefühl', [['glueck', 'Glücklich sein', 'unglücklich', 'sehr glücklich'], ['ruhe', 'Innere Ruhe', 'unruhig', 'sehr ruhig'], ['stress', 'Stress', 'entspannt', 'sehr gestresst']], 'befinden'],
   ['Sinn', [['sinn', 'Sinn', 'sinnlos', 'sehr sinnvoll'], ['erfolg', 'Erfolgsgefühl', 'keins', 'stark']], 'befinden'],
   ['Alltag', [['short', 'Short Content', 'nichts', 'sehr viel'], ['long', 'Long Content', 'nichts', 'sehr viel'], ['lernen', 'Lernen', 'nichts', 'intensiv']], 'befinden'],
-  ['Zeit und Gefühl', [['sex_zeit', 'Zeit für Sexualität', 'keine', 'sehr viel'], ['sex_gefuehl', 'Wie es mir damit geht', 'schlecht', 'sehr gut']], 'sexualitaet']
+  ['Zeit und Gefühl', [['sex_zeit', 'Zeit für Sexualität', '0 h', '6 h'], ['sex_gefuehl', 'Wie es mir damit geht', 'schlecht', 'sehr gut']], 'sexualitaet']
 ];
 const DURS = [15, 30, 60, 90, 120, 180, 240, 360, 480];
 const fmtDur = m => m < 60 ? m + ' Min' : nf.format(m / 60) + ' Std';
