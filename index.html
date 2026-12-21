@@ -351,13 +351,18 @@ const all = k => Object.values(S).filter(x => x && x.kind === k);
 const byDate = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
 
 /* ---------- Navigation ---------- */
-const TABS = [['heute', 'Heute'], ['gym', 'Training'], ['tagebuch', 'Tagebuch'], ['gewohnheiten', 'Gewohnheiten'], ['tracker', 'Tracker'], ['analyse', 'Analyse'], ['daten', 'Daten']];
-let tab = (location.hash || '#heute').slice(1);
+const TABS = [['heute', 'Heute'], ['training', 'Training'], ['tagebuch', 'Tagebuch'], ['gewohnheiten', 'Gewohnheiten'], ['tracker', 'Tracker'], ['analyse', 'Analyse'], ['daten', 'Daten']];
+/* Alte Adressen (#gym) führen zum Tab „Training“. */
+const TAB_ALIAS = { gym: 'training' };
+const tabFromHash = () => { const n = location.hash.slice(1); return TAB_ALIAS[n] || n; };
+let tab = tabFromHash() || 'heute';
 if (!TABS.some(t => t[0] === tab)) tab = 'heute';
+try { if (location.hash && location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); } catch {}
 function go(name) { tab = name; try { location.hash = name; } catch {} render(); window.scrollTo(0, 0); }
 addEventListener('hashchange', () => {
-  const n = location.hash.slice(1);
-  if (n !== tab && TABS.some(t => t[0] === n)) { tab = n; render(); }
+  const n = tabFromHash();
+  if (n === tab && location.hash.slice(1) !== tab) { try { history.replaceState(null, '', '#' + tab); } catch {} return; }
+  if (n !== tab && TABS.some(t => t[0] === n)) { tab = n; try { history.replaceState(null, '', '#' + n); } catch {} render(); }
 });
 function renderNav() {
   const mk = () => TABS.map(([k, l]) => h('button', { type: 'button', 'aria-current': k === tab ? 'page' : null, onclick: () => go(k) }, k === 'gewohnheiten' && matchMedia('(max-width:800px)').matches ? 'Habits' : l));
@@ -409,8 +414,8 @@ function viewHeute() {
       h('section', { class: 'card' },
         h('h2', null, 'Letztes Training'),
         lw
-          ? [h('div', { class: 'big' }, lw.name || 'Training'), h('p', { class: 'muted small', style: 'margin:4px 0 12px' }, fmt(lw.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + (lw.exercises || []).length + ' Übungen · ' + nf.format(volume(lw)) + ' kg Volumen'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('gym') }, 'Zum Training')]
-          : [h('p', { class: 'empty' }, 'Noch kein Training erfasst.'), h('button', { class: 'btn sm primary', type: 'button', onclick: () => { newWorkout(); go('gym'); } }, 'Training starten')]),
+          ? [h('div', { class: 'big' }, lw.name || 'Training'), h('p', { class: 'muted small', style: 'margin:4px 0 12px' }, fmt(lw.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + (lw.exercises || []).length + ' Übungen · ' + nf.format(volume(lw)) + ' kg Volumen'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('training') }, 'Zum Training')]
+          : [h('p', { class: 'empty' }, 'Noch kein Training erfasst.'), h('button', { class: 'btn sm primary', type: 'button', onclick: () => { newWorkout(); go('training'); } }, 'Training starten')]),
       h('section', { class: 'card' },
         h('h2', null, 'Tracker'),
         metrics.length
@@ -849,7 +854,7 @@ function viewDaten() {
 }
 
 /* ---------- Rendering ---------- */
-const VIEWS = { heute: viewHeute, gym: viewGym, tagebuch: viewTagebuch, gewohnheiten: viewGewohnheiten, tracker: viewTracker, analyse: viewAnalyse, daten: viewDaten };
+const VIEWS = { heute: viewHeute, training: viewGym, tagebuch: viewTagebuch, gewohnheiten: viewGewohnheiten, tracker: viewTracker, analyse: viewAnalyse, daten: viewDaten };
 let needs = false;
 function render() {
   if (diaryFlush) diaryFlush();
