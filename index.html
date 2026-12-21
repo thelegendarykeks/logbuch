@@ -526,6 +526,8 @@ const ICONS = {
   zocken: ['M7 7h10a5 5 0 0 1 5 5v3a3 3 0 0 1-5.2 2L15 15H9l-1.8 2A3 3 0 0 1 2 15v-3a5 5 0 0 1 5-5z', 'M7 10v3', 'M5.5 11.5h3', 'M16 11.5h.01', 'M18 13h.01'],
   lesen: ['M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z', 'M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z'],
   haushalt: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
+  gedanken: ['M7 15a4 4 0 0 1-.6-7.9A5 5 0 0 1 16 6a4 4 0 0 1 1.2 8H7z', { cx: 9, cy: 18.6, r: 1.3 }, { cx: 6, cy: 21.2, r: 0.8 }],
+  gespraeche: ['M3 6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H8l-3 3v-3a2 2 0 0 1-2-2z', 'M18 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-4a2 2 0 0 1-2-2v-.5'],
   kopf: [{ cx: 12, cy: 12, r: 8.5 }, 'M13 6.5l-3 5.5h4l-3 5.5'],
   muskel: ['M3 8c3-3 5 3 9 0s6-3 9 0', 'M3 13c3-3 5 3 9 0s6-3 9 0', 'M3 18c3-3 5 3 9 0s6-3 9 0'],
   hals: ['M9 3v7c0 2.2-2 3.2-2 6v5', 'M15 3v7c0 2.2 2 3.2 2 6v5', 'M10.5 12.5h3', 'M10.5 15.5h3']
@@ -537,7 +539,7 @@ function icon(k) {
 }
 const ACTS = [['arbeit', 'Arbeit'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it', 'Weiterbildung IT'], ['kreativ', 'Kreativ'], ['lesen', 'Lesen'],
   ['beziehung', 'Beziehung'], ['freunde', 'Freunde'], ['kraft', 'Krafttraining'], ['kardio', 'Kardio'], ['spiel', 'Sportspiel'], ['dehnen', 'Dehnen'],
-  ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['zocken', 'Zocken'], ['haushalt', 'Haushalt']];
+  ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['gedanken', 'Tiefgründige Gedanken'], ['gespraeche', 'Tiefgründige Gespräche'], ['zocken', 'Zocken'], ['haushalt', 'Haushalt']];
 const SYMPTOMS = [['kopf', 'Kopfschmerzen'], ['muskel', 'Muskelkater'], ['hals', 'Halsschmerzen']];
 const clockFmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
 /* Regler ohne Eintrag hier laufen von 0 bis 10. Zeiten: Bettzeit in Minuten ab 18:00, Aufstehzeit in Minuten ab 00:00. */
@@ -554,7 +556,8 @@ const SLIDER_GROUPS = [
   ['Körper', [['energie', 'Energie', 'erschöpft', 'voller Energie'], ['essen', 'Gesund essen', 'ungesund', 'sehr gesund']], 'befinden'],
   ['Gefühl', [['glueck', 'Glücklich sein', 'unglücklich', 'sehr glücklich'], ['ruhe', 'Innere Ruhe', 'unruhig', 'sehr ruhig'], ['stress', 'Stress', 'entspannt', 'sehr gestresst']], 'befinden'],
   ['Sinn', [['sinn', 'Sinn', 'sinnlos', 'sehr sinnvoll'], ['erfolg', 'Erfolgsgefühl', 'keins', 'stark']], 'befinden'],
-  ['Alltag', [['short', 'Short Content', 'nichts', 'sehr viel'], ['long', 'Long Content', 'nichts', 'sehr viel'], ['lernen', 'Lernen', 'nichts', 'intensiv']], 'befinden']
+  ['Alltag', [['short', 'Short Content', 'nichts', 'sehr viel'], ['long', 'Long Content', 'nichts', 'sehr viel'], ['lernen', 'Lernen', 'nichts', 'intensiv']], 'befinden'],
+  ['Zeit und Gefühl', [['sex_zeit', 'Zeit für Sexualität', 'keine', 'sehr viel'], ['sex_gefuehl', 'Wie es mir damit geht', 'schlecht', 'sehr gut']], 'sexualitaet']
 ];
 const DURS = [15, 30, 60, 90, 120, 180, 240, 360, 480];
 const fmtDur = m => m < 60 ? m + ' Min' : nf.format(m / 60) + ' Std';
@@ -669,7 +672,10 @@ function viewTagebuch() {
       h('div', { class: 'dcol' },
         h('section', { class: 'card' },
           h('h2', null, 'Befinden'),
-          SLIDER_GROUPS.filter(g => g[2] === 'befinden').map(([g, list]) => [h('div', { class: 'grp' }, g), list.map(slider)])))),
+          SLIDER_GROUPS.filter(g => g[2] === 'befinden').map(([g, list]) => [h('div', { class: 'grp' }, g), list.map(slider)])),
+        h('section', { class: 'card' },
+          h('h2', null, 'Sexualität'),
+          SLIDER_GROUPS.filter(g => g[2] === 'sexualitaet').map(([g, list]) => list.map(slider))))),
     h('section', { class: 'card' },
       h('label', { class: 'l', for: 'd-text' }, 'Eintrag'),
       h('textarea', { id: 'd-text', rows: '10', placeholder: 'Was ist heute passiert? Was beschäftigt dich?', value: cur.text, oninput: e => { cur.text = e.target.value; queue(); } }),

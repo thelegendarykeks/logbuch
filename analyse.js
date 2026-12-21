@@ -6,13 +6,13 @@ const RANGES = [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, 'Jahr'], 
 const AGROUPS = [
   ['Arbeit & Lernen', ['arbeit', 'uni', 'lernen', 'it'], 'var(--c1)'],
   ['Bewegung', ['kraft', 'kardio', 'spiel', 'dehnen', 'draussen'], 'var(--c2)'],
-  ['Sozial', ['beziehung', 'freunde'], 'var(--c3)'],
-  ['Erholung & Kreativ', ['meditation', 'lesen', 'zocken', 'kreativ'], 'var(--c4)'],
+  ['Sozial', ['beziehung', 'freunde', 'gespraeche'], 'var(--c3)'],
+  ['Erholung & Kreativ', ['meditation', 'lesen', 'zocken', 'kreativ', 'gedanken'], 'var(--c4)'],
   ['Haushalt', ['haushalt'], 'var(--c5)']
 ];
 const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Rumpf', 'Ganzkörper'];
-const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund'];
-const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.' };
+const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund', 'sex_gefuehl'];
+const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.' };
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /* ---------- Statistik ---------- */
