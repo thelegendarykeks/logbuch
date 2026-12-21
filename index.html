@@ -118,6 +118,7 @@ textarea.io{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:160p
 
 
 .acts{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.datelbl{min-width:96px;text-align:center;font-weight:600;font-size:15px;padding:0 4px}
 .grp{margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .grp:first-of-type{margin-top:4px}
 .tile{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -308,7 +309,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const TB = 'logbuch.tomb.v1';
 let S = lsGet(LS, {});          // id -> Dokument
 let TOMB = lsGet(TB, {});       // id -> Zeitpunkt der Löschung (für den Abgleich)
-const APP_VERSION = '2026-12-21.1';
+const APP_VERSION = '2026-12-21.2';
 let pending = lsGet(PQ, {});    // id -> 'set' | 'del'
 let db = null, path = '', col = null;
 
@@ -769,7 +770,8 @@ function viewTagebuch() {
     h('div', { class: 'head' }, h('div', null, h('h1', null, 'Tagebuch'), h('p', { class: 'sub' }, fmt(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))),
       h('div', { class: 'row' },
         h('button', { class: 'btn', type: 'button', 'aria-label': 'Vorheriger Tag', onclick: step(-1) }, '←'),
-        h('button', { class: 'btn', type: 'button', onclick: () => { if (diaryFlush) diaryFlush(); dsel = today(); render(); } }, 'Heute'),
+        h('span', { class: 'datelbl', role: 'status' }, date === today() ? 'Heute' : fmt(date, { weekday: 'short', day: 'numeric', month: 'short' })),
+        date !== today() ? h('button', { class: 'btn', type: 'button', onclick: () => { if (diaryFlush) diaryFlush(); dsel = today(); render(); } }, 'Zu heute') : null,
         h('button', { class: 'btn', type: 'button', 'aria-label': 'Nächster Tag', onclick: step(1) }, '→'))),
     h('div', { class: 'dgrid' },
       h('div', { class: 'dcol' },
