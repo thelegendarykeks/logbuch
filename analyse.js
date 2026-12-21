@@ -209,7 +209,7 @@ function anVars() {
   ACTS.concat(LEGACY_ACTS).forEach(([k, l]) => V.push({ id: 'a:' + k, k, label: l, kind: 'bin', cat: 'act', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
   all('habit').forEach(x => V.push({ id: 'h:' + x.id, k: x.id, label: x.name, kind: 'bin', cat: 'habit', get: d => filled(d) ? (S['l_' + x.id + '_' + d] ? 1 : 0) : null }));
   SYMPTOMS.forEach(([k, l]) => V.push({ id: 'y:' + k, k, label: l, kind: 'bin', cat: 'symp', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
-  V.push({ id: 'g:gym', k: 'gym', label: 'Training im Gym', kind: 'bin', cat: 'gym', get: d => filled(d) ? (WK.has(d) ? 1 : 0) : null });
+  V.push({ id: 'g:gym', k: 'gym', label: 'Training', kind: 'bin', cat: 'gym', get: d => filled(d) ? (WK.has(d) ? 1 : 0) : null });
   all('metric').forEach(m => V.push({ id: 'm:' + m.id, k: m.id, label: m.name, kind: 'num', cat: 'metric', get: d => S['v_' + m.id + '_' + d]?.value ?? null }));
   return V;
 }
@@ -242,7 +242,7 @@ function computeCorr(info) {
 function corrText(r) {
   const ol = r.o.label, pl = r.p.label;
   if (r.type === 'bin') {
-    const diff = r.m1 - r.m0, pred = r.p.cat === 'gym' ? 'Training im Gym' : '„' + pl + '“';
+    const diff = r.m1 - r.m0, pred = r.p.cat === 'gym' ? 'Training' : '„' + pl + '“';
     return (r.lag ? 'Am Tag nach ' : 'An Tagen mit ') + pred + ' ist ' + ol + ' im Schnitt ' + f1(Math.abs(diff)) + ' Punkte ' + (diff > 0 ? 'höher' : 'niedriger') + '.';
   }
   return 'Je höher ' + pl + (r.lag ? ' am Vortag' : '') + ', desto ' + (r.r > 0 ? 'höher' : 'niedriger') + ' ' + ol + (r.lag ? ' am Folgetag' : '') + '.';
@@ -433,13 +433,14 @@ function exerciseStats() {
 }
 function secGym(info) {
   const ws = all('workout'), inR = ws.filter(w => w.date >= info.start && w.date <= info.end), { map, prs } = exerciseStats();
-  if (!ws.length) return sec('gym', 'Gym', 'Training und Fortschritt', h('p', { class: 'empty' }, 'Sobald du Trainings im Gym erfasst, erscheint hier der Fortschritt.'));
+  if (!ws.length) return sec('gym', 'Training', 'Training und Fortschritt', h('p', { class: 'empty' }, 'Sobald du Trainings erfasst, erscheint hier der Fortschritt.'));
   const weeks = weeksOf(info);
   const wk = weeks.map(w => inR.filter(x => x.date >= w && x.date <= addDays(w, 6)));
   const cnt = [{ name: 'Trainings', color: 'var(--accent)', vals: wk.map(a => a.length) }];
   const vol = [{ name: 'Volumen', color: 'var(--accent)', vals: wk.map(a => a.reduce((s, x) => s + volume(x), 0)) }];
   const kF = v => v >= 1000 ? f1(v / 1000).replace(/,0$/, '') + ' t' : f0(v) + ' kg';
-  const exNames = [...map.values()].sort((a, b) => b.list[b.list.length - 1].date.localeCompare(a.list[a.list.length - 1].date));
+  let exNames = [...map.values()].filter(m => m.list.some(x => x.e1 != null)); if (!exNames.length) exNames = [...map.values()];
+  exNames = exNames.sort((a, b) => b.list[b.list.length - 1].date.localeCompare(a.list[a.list.length - 1].date));
   if (!AN.ex || !map.has(AN.ex)) AN.ex = exNames[0].key;
   const sel = map.get(AN.ex), L = sel.list;
   const sess = h('div', { class: 'chips' }, exNames.map(m => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(m.key === AN.ex), onclick: () => { AN.ex = m.key; render(); } }, m.name)));
@@ -454,7 +455,7 @@ function secGym(info) {
   const setItems = Object.entries(sets).sort((a, b) => b[1] - a[1]).map(([g, n]) => ({ label: g, value: n, text: n + ' Sätze', color: g === 'Nicht zugeordnet' ? 'var(--line)' : null }));
   const last = {}; ws.forEach(w => (w.exercises || []).forEach(e => { const g = exGroup(e.name); if (g && (!last[g] || w.date > last[g])) last[g] = w.date; }));
   const pause = MUSCLES.filter(g => last[g]).map(g => ({ g, d: Math.round((parse(today()) - parse(last[g])) / 864e5) })).sort((a, b) => b.d - a.d);
-  return sec('gym', 'Gym', 'Training, Fortschritt und Belastung',
+  return sec('gym', 'Training', 'Training, Fortschritt und Belastung',
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h2', null, 'Trainings pro Woche'), stackChart({ W: 440, labels: weeks.map(wkLabel), series: cnt, label: 'Trainings pro Woche', yfmt: v => f0(v), read: i => 'Woche ab ' + fmt(weeks[i], { day: 'numeric', month: 'long' }) + ': ' + cnt[0].vals[i] + ' Trainings' })),
       h('div', { class: 'card' }, h('h2', null, 'Volumen pro Woche'), stackChart({ W: 440, labels: weeks.map(wkLabel), series: vol, label: 'Volumen pro Woche', yfmt: kF, read: i => 'Woche ab ' + fmt(weeks[i], { day: 'numeric', month: 'long' }) + ': ' + kF(vol[0].vals[i]) }))),
@@ -521,7 +522,8 @@ function secGesundheit(info) {
   const chips = h('div', { class: 'chips' }, opts.map(([k, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(k === AN.hl), onclick: () => { AN.hl = k; render(); } }, l)));
   const chart = metaChart(info, AN.hl, lbl, AN.hl === 'schlafdauer' ? [7, 9] : null);
   const sy = SYMPTOMS.map(([k, l]) => { let n = 0, last = null; days.forEach(d => { if (filled(d) && k in DM.get(d).acts) { n++; last = d; } }); return { label: l, value: n, last, text: n + ' Tage' + (fd ? ' (' + Math.round(n / fd * 100) + ' %)' : '') }; });
-  const syBox = fd ? h('div', null, hbars(sy, Math.max(1, ...sy.map(x => x.value))),
+  const syShown = sy.filter(x => x.value > 0).sort((x, y) => y.value - x.value);
+  const syBox = fd ? h('div', null, syShown.length ? hbars(syShown, Math.max(1, ...syShown.map(x => x.value))) : h('p', { class: 'empty' }, 'Im Zeitraum keine Beschwerden erfasst.'),
     h('p', { class: 'hint' }, sy.filter(x => x.last).map(x => x.label + ': zuletzt ' + fmt(x.last, { day: 'numeric', month: 'long' })).join(' · ') || 'Im Zeitraum keine Beschwerden erfasst.')) : h('p', { class: 'empty' }, 'Noch keine Tage erfasst.');
   return sec('gesundheit', 'Gesundheit', 'Schlaf, Gesundheitsgefühl und Beschwerden',
     tiles,
@@ -536,9 +538,9 @@ function viewAnalyse() {
   buildDM();
   const info = rangeInfo(), corr = computeCorr(info);
   const tabs = h('div', { class: 'tabs', style: 'margin:0' }, RANGES.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(AN.range === v), onclick: () => { AN.range = v; render(); } }, l)));
-  const jump = [['ueberblick', 'Überblick'], ['korr', 'Zusammenhänge'], ['befinden', 'Befinden'], ['gesundheit', 'Gesundheit'], ['aktivitaeten', 'Aktivitäten'], ['gym', 'Gym'], ['habits', 'Gewohnheiten']];
+  const jump = [['ueberblick', 'Überblick'], ['korr', 'Zusammenhänge'], ['befinden', 'Befinden'], ['gesundheit', 'Gesundheit'], ['aktivitaeten', 'Aktivitäten'], ['gym', 'Training'], ['habits', 'Gewohnheiten']];
   return h('div', null,
-    h('div', { class: 'head' }, h('div', null, h('h1', null, 'Analyse'), h('p', { class: 'sub' }, 'Auswertung deiner Tagebuch-, Gym- und Gewohnheitsdaten')), tabs),
+    h('div', { class: 'head' }, h('div', null, h('h1', null, 'Analyse'), h('p', { class: 'sub' }, 'Auswertung deiner Tagebuch-, Trainings- und Gewohnheitsdaten')), tabs),
     h('div', { class: 'jump' }, jump.map(([id, l]) => h('button', { class: 'chip', type: 'button', onclick: () => document.getElementById('an-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, l))),
     secOverview(info, corr), secCorr(info, corr), secBefinden(info), secGesundheit(info), secAktivitaeten(info), secGym(info), secHabTrack(info));
 }

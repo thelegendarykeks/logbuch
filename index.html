@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Logbuch</title>
-<meta name="claude:search" content="Persönliches Logbuch auf Deutsch: Gym-Training mit Sätzen und Gewichten, Tagebuch mit Stimmung, Gewohnheiten mit Serien und frei definierbare Tracker wie Gewicht oder Schlaf. Schlankes, ruhiges Design für Tablets, Daten lokal und optional synchronisiert. Ähnlich einer Habit-Tracker- und Journal-App.">
+<meta name="claude:search" content="Persönliches Logbuch auf Deutsch: Training mit Vorlagen, Sätzen und Gewichten, Tagebuch mit Stimmung, Gewohnheiten mit Serien und frei definierbare Tracker wie Gewicht oder Schlaf. Schlankes, ruhiges Design für Tablets, Daten lokal und optional synchronisiert. Ähnlich einer Habit-Tracker- und Journal-App.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
@@ -109,6 +109,9 @@ button.item:hover .t{color:var(--accent)}
 .ex{border-top:1px solid var(--line);padding:16px 0}
 .ex:first-of-type{border-top:0;padding-top:0}
 .set{display:grid;grid-template-columns:28px 1fr 1fr 44px;gap:8px;align-items:center;margin-top:8px}
+.set.sec{grid-template-columns:28px 1fr 44px}
+.tplrow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.tplrow input{flex:1;min-width:160px}
 .set .n{color:var(--muted);font-size:14px;text-align:center}
 .hint{font-size:13px;color:var(--muted);margin:6px 0 0}
 .spark{display:block;overflow:visible}
@@ -121,9 +124,9 @@ button.item:hover .t{color:var(--accent)}
 textarea.io{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:160px}
 
 
-.acts{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.acts{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
 .tile{display:flex;flex-direction:column;gap:2px;min-width:0}
-.act{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:84px;color:var(--muted);font-size:13px;font-weight:500;text-align:center;line-height:1.2}
+.act{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 3px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:84px;color:var(--muted);font-size:12.5px;hyphens:auto;overflow-wrap:anywhere;font-weight:500;text-align:center;line-height:1.2}
 .act svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .act:hover{border-color:var(--muted)}
 .act[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
@@ -348,7 +351,7 @@ const all = k => Object.values(S).filter(x => x && x.kind === k);
 const byDate = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
 
 /* ---------- Navigation ---------- */
-const TABS = [['heute', 'Heute'], ['gym', 'Gym'], ['tagebuch', 'Tagebuch'], ['gewohnheiten', 'Gewohnheiten'], ['tracker', 'Tracker'], ['analyse', 'Analyse'], ['daten', 'Daten']];
+const TABS = [['heute', 'Heute'], ['gym', 'Training'], ['tagebuch', 'Tagebuch'], ['gewohnheiten', 'Gewohnheiten'], ['tracker', 'Tracker'], ['analyse', 'Analyse'], ['daten', 'Daten']];
 let tab = (location.hash || '#heute').slice(1);
 if (!TABS.some(t => t[0] === tab)) tab = 'heute';
 function go(name) { tab = name; try { location.hash = name; } catch {} render(); window.scrollTo(0, 0); }
@@ -406,7 +409,7 @@ function viewHeute() {
       h('section', { class: 'card' },
         h('h2', null, 'Letztes Training'),
         lw
-          ? [h('div', { class: 'big' }, lw.name || 'Training'), h('p', { class: 'muted small', style: 'margin:4px 0 12px' }, fmt(lw.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + (lw.exercises || []).length + ' Übungen · ' + nf.format(volume(lw)) + ' kg Volumen'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('gym') }, 'Zum Gym')]
+          ? [h('div', { class: 'big' }, lw.name || 'Training'), h('p', { class: 'muted small', style: 'margin:4px 0 12px' }, fmt(lw.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + (lw.exercises || []).length + ' Übungen · ' + nf.format(volume(lw)) + ' kg Volumen'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('gym') }, 'Zum Training')]
           : [h('p', { class: 'empty' }, 'Noch kein Training erfasst.'), h('button', { class: 'btn sm primary', type: 'button', onclick: () => { newWorkout(); go('gym'); } }, 'Training starten')]),
       h('section', { class: 'card' },
         h('h2', null, 'Tracker'),
@@ -416,16 +419,36 @@ function viewHeute() {
     ));
 }
 
-/* ---------- Gym ---------- */
-let gym = { tab: 'training', draft: null };
-function newWorkout() { gym.draft = { id: 'w_' + rid(), kind: 'workout', date: today(), name: '', exercises: [] }; gym.isNew = true; gym.tab = 'training'; }
+/* ---------- Training ---------- */
+let gym = { tab: 'training', draft: null, choose: false };
+/* Startvorlagen, in „Vorlagen“ anpassbar. Erst beim Ändern werden sie gespeichert. */
+const DEFAULT_TPLS = [
+  { id: 't_torso', name: 'Torso', exercises: [{ name: 'Bankdrücken', sets: 3 }, { name: 'Rudern', sets: 3 }, { name: 'Schulterdrücken', sets: 3 }, { name: 'Klimmzüge', sets: 3 }, { name: 'Plank', sets: 3, mode: 'dauer' }] },
+  { id: 't_limbs', name: 'Limbs', exercises: [{ name: 'Kniebeugen', sets: 3 }, { name: 'Rumänisches Kreuzheben', sets: 3 }, { name: 'Ausfallschritte', sets: 3 }, { name: 'Bizepscurls', sets: 3 }, { name: 'Trizepsdrücken', sets: 3 }, { name: 'Wadenheben', sets: 3 }] },
+  { id: 't_dehnen', name: 'Dehnen', exercises: ['Hüftbeuger', 'Oberschenkel hinten', 'Oberschenkel vorne', 'Brust und Schultern', 'Nacken', 'Unterer Rücken'].map(n => ({ name: n, sets: 2, mode: 'dauer' })) }
+];
+function templates() {
+  const own = all('wtpl'), byId = new Map(own.map(x => [x.id, x])), out = [];
+  DEFAULT_TPLS.forEach(d => { const x = byId.get(d.id); if (x) { if (!x.hidden) out.push(x); } else out.push(Object.assign({ kind: 'wtpl' }, clone(d))); });
+  own.filter(x => !DEFAULT_TPLS.some(d => d.id === x.id) && !x.hidden).sort((p, q) => (p.created || 0) - (q.created || 0)).forEach(x => out.push(x));
+  return out;
+}
+const blankSets = (mode, n) => Array.from({ length: n }, () => mode === 'dauer' ? { sec: '' } : { kg: '', reps: '' });
+function newWorkout(tpl) {
+  const ex = tpl ? tpl.exercises.filter(e => e.name && e.name.trim()).map(e => ({ name: e.name, mode: e.mode || 'kraft', sets: blankSets(e.mode || 'kraft', e.sets || 3) })) : [];
+  gym.draft = { id: 'w_' + rid(), kind: 'workout', date: today(), name: tpl ? tpl.name : '', tpl: tpl ? tpl.id : null, exercises: ex };
+  gym.isNew = true; gym.tab = 'training'; gym.choose = false;
+}
 function editWorkout(id) {
   const w = clone(S[id]);
-  w.exercises.forEach(e => e.sets = e.sets.map(s => ({ kg: s.kg == null ? '' : String(s.kg).replace('.', ','), reps: s.reps == null ? '' : String(s.reps) })));
+  w.exercises.forEach(e => {
+    e.mode = e.mode || (e.sets.some(s => s.sec != null) ? 'dauer' : 'kraft');
+    e.sets = e.sets.map(s => ({ kg: s.kg == null ? '' : String(s.kg).replace('.', ','), reps: s.reps == null ? '' : String(s.reps), sec: s.sec == null ? '' : String(s.sec) }));
+  });
   gym.draft = w; gym.isNew = false;
 }
 const exKey = n => n.trim().toLowerCase();
-function setTxt(s) { return (s.kg != null ? nf.format(s.kg) : '–') + ' × ' + (s.reps ?? '–'); }
+function setTxt(s) { if (s.sec != null) return nf.format(s.sec) + ' s'; return (s.kg != null ? nf.format(s.kg) : '–') + ' × ' + (s.reps ?? '–'); }
 function lastFor(name, exceptId) {
   const k = exKey(name); if (!k) return null;
   for (const w of all('workout').sort(byDate)) {
@@ -437,36 +460,43 @@ function lastFor(name, exceptId) {
 }
 function saveWorkout() {
   const d = gym.draft;
-  const ex = d.exercises.filter(e => e.name.trim()).map(e => ({
-    name: e.name.trim(),
-    sets: e.sets.map(s => ({ kg: num(s.kg), reps: num(s.reps) })).filter(s => s.kg != null || s.reps != null)
-  }));
-  put({ id: d.id, kind: 'workout', date: d.date || today(), name: d.name.trim(), exercises: ex });
+  const ex = d.exercises.filter(e => e.name.trim()).map(e => e.mode === 'dauer'
+    ? { name: e.name.trim(), mode: 'dauer', sets: e.sets.map(s => ({ sec: num(s.sec) })).filter(s => s.sec != null) }
+    : { name: e.name.trim(), sets: e.sets.map(s => ({ kg: num(s.kg), reps: num(s.reps) })).filter(s => s.kg != null || s.reps != null) });
+  const doc = { id: d.id, kind: 'workout', date: d.date || today(), name: d.name.trim(), exercises: ex };
+  if (d.tpl) doc.tpl = d.tpl;
+  put(doc);
   gym.draft = null; render();
 }
+function secTotal(w) { let t = 0; (w.exercises || []).forEach(e => e.sets.forEach(s => { t += s.sec || 0; })); return t; }
+function workoutSummary(w) { const v = volume(w); if (v > 0) return nf.format(v) + ' kg'; const t = secTotal(w); return t ? (t >= 90 ? Math.round(t / 60) + ' Min' : t + ' s') : '–'; }
 function viewWorkoutEditor() {
   const d = gym.draft, rerender = () => render();
-  const exNames = [...new Set(all('workout').flatMap(w => (w.exercises || []).map(e => e.name)))];
-  const wNames = [...new Set(all('workout').map(w => w.name).filter(Boolean))];
+  const exNames = [...new Set([...all('workout').flatMap(w => (w.exercises || []).map(e => e.name)), ...templates().flatMap(t => t.exercises.map(e => e.name))].filter(Boolean))];
+  const wNames = [...new Set([...all('workout').map(w => w.name), ...templates().map(t => t.name)].filter(Boolean))];
+  const hintTxt = ex => { const l = lastFor(ex.name, d.id); return l ? 'Zuletzt, ' + fmt(l.date, { day: 'numeric', month: 'short' }) + ': ' + l.sets.map(setTxt).join(' · ') : ''; };
   const body = h('div', { class: 'card' },
     h('div', { class: 'grid', style: 'grid-template-columns:1fr 200px;margin-bottom:16px' },
-      h('div', null, h('label', { class: 'l', for: 'w-name' }, 'Name'), h('input', { type: 'text', id: 'w-name', list: 'w-names', placeholder: 'z. B. Push, Beine, Oberkörper', value: d.name, oninput: e => d.name = e.target.value })),
+      h('div', null, h('label', { class: 'l', for: 'w-name' }, 'Name'), h('input', { type: 'text', id: 'w-name', list: 'w-names', placeholder: 'z. B. Torso, Limbs, Dehnen', value: d.name, oninput: e => d.name = e.target.value })),
       h('div', null, h('label', { class: 'l', for: 'w-date' }, 'Datum'), h('input', { type: 'date', id: 'w-date', value: d.date, oninput: e => d.date = e.target.value }))),
-    d.exercises.map((ex, i) => {
-      const last = lastFor(ex.name, d.id);
-      return h('div', { class: 'ex' },
-        h('div', { class: 'row' },
-          h('div', { class: 'grow' }, h('label', { class: 'l', for: 'ex-' + i }, 'Übung ' + (i + 1)), h('input', { type: 'text', id: 'ex-' + i, list: 'ex-names', placeholder: 'z. B. Bankdrücken', value: ex.name, oninput: e => ex.name = e.target.value, onchange: () => { const l = lastFor(ex.name, d.id); const el = document.getElementById('hint-' + i); if (el) el.textContent = l ? 'Zuletzt, ' + fmt(l.date, { day: 'numeric', month: 'short' }) + ': ' + l.sets.map(setTxt).join(' · ') : ''; } })),
-          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Übung entfernen', onclick: () => { d.exercises.splice(i, 1); rerender(); } }, 'Entfernen')),
-        h('p', { class: 'hint num', id: 'hint-' + i }, last ? 'Zuletzt, ' + fmt(last.date, { day: 'numeric', month: 'short' }) + ': ' + last.sets.map(setTxt).join(' · ') : ''),
-        ex.sets.map((s, j) => h('div', { class: 'set' },
+    d.exercises.map((ex, i) => h('div', { class: 'ex' },
+      h('div', { class: 'row' },
+        h('div', { class: 'grow' }, h('label', { class: 'l', for: 'ex-' + i }, 'Übung ' + (i + 1)), h('input', { type: 'text', id: 'ex-' + i, list: 'ex-names', placeholder: 'z. B. Bankdrücken', value: ex.name, oninput: e => ex.name = e.target.value, onchange: () => { const el = document.getElementById('hint-' + i); if (el) el.textContent = hintTxt(ex); } })),
+        h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Übung entfernen', onclick: () => { d.exercises.splice(i, 1); rerender(); } }, 'Entfernen')),
+      h('div', { class: 'row', style: 'margin-top:8px' }, [['kraft', 'Gewicht und Wdh.'], ['dauer', 'Dauer']].map(([m, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ex.mode === m), onclick: () => { if (ex.mode !== m) { ex.mode = m; ex.sets = blankSets(m, Math.max(1, ex.sets.length)); rerender(); } } }, l))),
+      h('p', { class: 'hint num', id: 'hint-' + i }, hintTxt(ex)),
+      ex.sets.map((s, j) => ex.mode === 'dauer'
+        ? h('div', { class: 'set sec' },
+          h('span', { class: 'n num' }, String(j + 1)),
+          h('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Dauer in Sekunden, Durchgang ' + (j + 1), placeholder: 'Sekunden', value: s.sec, oninput: e => s.sec = e.target.value }),
+          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Durchgang entfernen', onclick: () => { ex.sets.splice(j, 1); rerender(); } }, '×'))
+        : h('div', { class: 'set' },
           h('span', { class: 'n num' }, String(j + 1)),
           h('input', { type: 'text', inputmode: 'decimal', 'aria-label': 'Gewicht in kg, Satz ' + (j + 1), placeholder: 'kg', value: s.kg, oninput: e => s.kg = e.target.value }),
           h('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Wiederholungen, Satz ' + (j + 1), placeholder: 'Wdh.', value: s.reps, oninput: e => s.reps = e.target.value }),
           h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Satz entfernen', onclick: () => { ex.sets.splice(j, 1); rerender(); } }, '×'))),
-        h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn sm', type: 'button', onclick: () => { const p = ex.sets[ex.sets.length - 1]; ex.sets.push(p ? { kg: p.kg, reps: p.reps } : { kg: '', reps: '' }); rerender(); } }, '+ Satz')));
-    }),
-    h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn', type: 'button', onclick: () => { d.exercises.push({ name: '', sets: [{ kg: '', reps: '' }] }); rerender(); } }, '+ Übung')),
+      h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn sm', type: 'button', onclick: () => { const p = ex.sets[ex.sets.length - 1]; ex.sets.push(p ? Object.assign({}, p) : blankSets(ex.mode, 1)[0]); rerender(); } }, ex.mode === 'dauer' ? '+ Durchgang' : '+ Satz')))),
+    h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn', type: 'button', onclick: () => { d.exercises.push({ name: '', mode: 'kraft', sets: blankSets('kraft', 1) }); rerender(); } }, '+ Übung')),
     h('datalist', { id: 'ex-names' }, exNames.map(n => h('option', { value: n }))),
     h('datalist', { id: 'w-names' }, wNames.map(n => h('option', { value: n }))));
   return h('div', null,
@@ -477,12 +507,40 @@ function viewWorkoutEditor() {
         h('button', { class: 'btn primary', type: 'button', onclick: saveWorkout }, 'Speichern'))),
     body);
 }
+function viewTemplates() {
+  const tpls = templates(), hidden = DEFAULT_TPLS.filter(d => all('wtpl').some(x => x.id === d.id && x.hidden));
+  const exNames = [...new Set([...all('workout').flatMap(w => (w.exercises || []).map(e => e.name)), ...tpls.flatMap(t => t.exercises.map(e => e.name))].filter(Boolean))];
+  const cards = tpls.map(src => {
+    const t = clone(src), save = () => put({ id: t.id, kind: 'wtpl', name: (t.name || '').trim() || 'Vorlage', exercises: t.exercises, created: t.created || Date.now() });
+    return h('div', { class: 'card' },
+      h('div', { class: 'row', style: 'margin-bottom:8px' },
+        h('div', { class: 'grow' }, h('label', { class: 'l', for: 'tn-' + t.id }, 'Name der Vorlage'), h('input', { type: 'text', id: 'tn-' + t.id, value: t.name, onchange: e => { t.name = e.target.value; save(); } })),
+        confirmBtn('Löschen', 'btn ghost sm', () => { if (DEFAULT_TPLS.some(d => d.id === t.id)) put({ id: t.id, kind: 'wtpl', hidden: true, name: t.name, exercises: [] }); else del(t.id); render(); })),
+      t.exercises.map((ex, i) => h('div', { class: 'tplrow' },
+        h('input', { type: 'text', list: 'tpl-ex', 'aria-label': 'Übung ' + (i + 1), placeholder: 'Übung', value: ex.name, onchange: e => { ex.name = e.target.value; save(); } }),
+        h('div', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' },
+          h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ex.mode === 'dauer'), onclick: () => { ex.mode = ex.mode === 'dauer' ? 'kraft' : 'dauer'; save(); render(); } }, ex.mode === 'dauer' ? 'Dauer' : 'Gewicht'),
+          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Weniger Sätze', onclick: () => { ex.sets = Math.max(1, (ex.sets || 3) - 1); save(); render(); } }, '−'),
+          h('span', { class: 'num small', style: 'min-width:48px;text-align:center' }, (ex.sets || 3) + (ex.mode === 'dauer' ? ' Durchg.' : ' Sätze')),
+          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Mehr Sätze', onclick: () => { ex.sets = Math.min(10, (ex.sets || 3) + 1); save(); render(); } }, '+'),
+          h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Übung entfernen', onclick: () => { t.exercises.splice(i, 1); save(); render(); } }, '×')))),
+      h('div', { style: 'margin-top:12px' }, h('button', { class: 'btn sm', type: 'button', onclick: () => { t.exercises.push({ name: '', sets: 3 }); save(); render(); } }, '+ Übung')));
+  });
+  return h('div', null,
+    h('div', { class: 'row', style: 'margin-bottom:16px' },
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { put({ id: 't_' + rid(), kind: 'wtpl', name: 'Neue Vorlage', exercises: [], created: Date.now() }); render(); } }, 'Neue Vorlage'),
+      hidden.length ? h('button', { class: 'btn', type: 'button', onclick: () => { hidden.forEach(d => del(d.id)); render(); } }, 'Standardvorlagen wiederherstellen') : null),
+    h('p', { class: 'note', style: 'margin:0 0 16px' }, 'Die Vorlagen Torso, Limbs und Dehnen sind Vorschläge. Passe Übungen und Satzzahl an, deine Änderungen gelten ab dem nächsten neuen Training.'),
+    h('div', { class: 'stack' }, cards.length ? cards : h('p', { class: 'empty' }, 'Keine Vorlagen vorhanden.')),
+    h('datalist', { id: 'tpl-ex' }, exNames.map(n => h('option', { value: n }))));
+}
 function viewGym() {
   if (gym.draft) return viewWorkoutEditor();
   const ws = all('workout').sort(byDate);
-  const tabs = h('div', { class: 'tabs' }, [['training', 'Training'], ['uebungen', 'Übungen']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(gym.tab === k), onclick: () => { gym.tab = k; render(); } }, l)));
+  const tabs = h('div', { class: 'tabs' }, [['training', 'Training'], ['uebungen', 'Übungen'], ['vorlagen', 'Vorlagen']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(gym.tab === k), onclick: () => { gym.tab = k; render(); } }, l)));
   let content;
-  if (gym.tab === 'uebungen') {
+  if (gym.tab === 'vorlagen') content = viewTemplates();
+  else if (gym.tab === 'uebungen') {
     const map = new Map();
     ws.slice().reverse().forEach(w => (w.exercises || []).forEach(e => {
       const k = exKey(e.name), kgs = e.sets.map(s => s.kg).filter(x => x != null);
@@ -496,15 +554,18 @@ function viewGym() {
       m.tops.length ? h('div', { class: 'num small' }, h('span', { class: 'muted' }, 'Bestes Gewicht '), nf.format(Math.max(...m.tops)) + ' kg', h('span', { class: 'muted' }, ' · zuletzt '), nf.format(m.tops[m.tops.length - 1]) + ' kg') : null)))
       : h('p', { class: 'empty' }, 'Sobald du Trainings erfasst, erscheinen hier deine Übungen mit Verlauf.');
   } else {
-    content = ws.length
+    const chooser = gym.choose ? h('div', { class: 'card', style: 'margin-bottom:16px' }, h('h2', null, 'Womit startest du?'),
+      h('div', { class: 'row' }, templates().map(t => h('button', { class: 'btn', type: 'button', onclick: () => { newWorkout(t); render(); } }, t.name)),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => { newWorkout(); render(); } }, 'Leeres Training'))) : null;
+    content = h('div', null, chooser, ws.length
       ? h('div', { class: 'card' }, h('div', { class: 'list' }, ws.map(w => h('button', { class: 'item', type: 'button', onclick: () => { editWorkout(w.id); render(); } },
         h('span', null, h('span', { class: 't' }, w.name || 'Training'), h('br'), h('span', { class: 'muted small' }, (w.exercises || []).map(e => e.name).join(', ') || 'Keine Übungen')),
-        h('span', { class: 'num small muted', style: 'text-align:right;white-space:nowrap' }, fmt(w.date, { weekday: 'short', day: 'numeric', month: 'short' }), h('br'), nf.format(volume(w)) + ' kg')))))
-      : h('p', { class: 'empty' }, 'Noch kein Training erfasst. Lege dein erstes an.');
+        h('span', { class: 'num small muted', style: 'text-align:right;white-space:nowrap' }, fmt(w.date, { weekday: 'short', day: 'numeric', month: 'short' }), h('br'), workoutSummary(w))))))
+      : h('p', { class: 'empty' }, 'Noch kein Training erfasst. Starte mit einer Vorlage.'));
   }
   return h('div', null,
-    h('div', { class: 'head' }, h('div', null, h('h1', null, 'Gym'), h('p', { class: 'sub' }, ws.length + (ws.length === 1 ? ' Training' : ' Trainings') + ' erfasst')),
-      h('button', { class: 'btn primary', type: 'button', onclick: () => { newWorkout(); render(); } }, 'Neues Training')),
+    h('div', { class: 'head' }, h('div', null, h('h1', null, 'Training'), h('p', { class: 'sub' }, ws.length + (ws.length === 1 ? ' Training' : ' Trainings') + ' erfasst')),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { gym.tab = 'training'; gym.choose = !gym.choose; render(); } }, 'Neues Training')),
     tabs, content);
 }
 
@@ -532,6 +593,16 @@ const ICONS = {
   gespraeche: ['M3 6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H8l-3 3v-3a2 2 0 0 1-2-2z', 'M18 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3-3h-4a2 2 0 0 1-2-2v-.5'],
   kopf: [{ cx: 12, cy: 12, r: 8.5 }, 'M13 6.5l-3 5.5h4l-3 5.5'],
   muskel: ['M3 8c3-3 5 3 9 0s6-3 9 0', 'M3 13c3-3 5 3 9 0s6-3 9 0', 'M3 18c3-3 5 3 9 0s6-3 9 0'],
+  rueken: ['M12 3v18', 'M8.5 6h7', 'M9 10h6', 'M8.5 14h7', 'M9.5 18h5'],
+  nacken: [{ cx: 12, cy: 6.5, r: 3 }, 'M3 20c0-4 4-6.500 9-6.500s9 2.500 9 6.500', 'M6.500 11.500L4.500 9.500', 'M17.500 11.500l2-2'],
+  gelenk: [{ cx: 6.5, cy: 6.5, r: 2.500 }, { cx: 17.500, cy: 17.500, r: 2.500 }, 'M8.500 8.500l7 7', 'M14 5.500c2.500.5 4 2 4.500 4.500'],
+  bauch: ['M7 4h10l1 6c0 4-2 6-2 10H8c0-4-2-6-2-10z', 'M10 11.500h4', 'M12 9.500v4'],
+  uebel: ['M4 8c3-3 5 3 8 0s5 3 8 0', 'M12 13v6', 'M9 16l3 3 3-3'],
+  schnupfen: ['M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z'],
+  husten: [{ cx: 6, cy: 12, r: 2 }, 'M11 9c2.500 1 2.500 5 0 6', 'M15 6.500c4 2 4 9 0 11', 'M19 4c5 3 5 13 0 16'],
+  fieber: ['M10 14.500V5a2 2 0 0 1 4 0v9.500a4 4 0 1 1-4 0z', 'M12 9v7'],
+  allergie: [{ cx: 12, cy: 12, r: 2 }, { cx: 12, cy: 5.500, r: 1.800 }, { cx: 12, cy: 18.500, r: 1.800 }, { cx: 5.500, cy: 12, r: 1.800 }, { cx: 18.500, cy: 12, r: 1.800 }],
+  schwindel: ['M12 12a1 1 0 0 1 1-1a2 2 0 0 1 2 2a3 3 0 0 1-3 3a4 4 0 0 1-4-4a5 5 0 0 1 5-5a6 6 0 0 1 6 6'],
   hals: ['M9 3v7c0 2.2-2 3.2-2 6v5', 'M15 3v7c0 2.2 2 3.2 2 6v5', 'M10.5 12.5h3', 'M10.5 15.5h3']
 };
 function icon(k) {
@@ -543,7 +614,7 @@ const ACTS = [['homeoffice', 'Arbeit (Homeoffice)'], ['office', 'Arbeit (Office)
   ['beziehung', 'Beziehung'], ['freunde', 'Freunde'], ['kraft', 'Krafttraining'], ['kardio', 'Kardio'], ['spiel', 'Sportspiel'], ['dehnen', 'Dehnen'],
   ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['gedanken', 'Tiefgründige Gedanken'], ['gespraeche', 'Tiefgründige Gespräche'], ['zocken', 'Zocken'], ['haushalt', 'Haushalt']];
 const LEGACY_ACTS = [['arbeit', 'Arbeit (alt)']];
-const SYMPTOMS = [['kopf', 'Kopfschmerzen'], ['muskel', 'Muskelkater'], ['hals', 'Halsschmerzen']];
+const SYMPTOMS = [['kopf', 'Kopfschmerzen'], ['muskel', 'Muskelkater'], ['hals', 'Halsschmerzen'], ['rueken', 'Rückenschmerzen'], ['nacken', 'Nackenverspannung'], ['gelenk', 'Gelenkschmerzen'], ['bauch', 'Bauchschmerzen'], ['uebel', 'Übelkeit'], ['schnupfen', 'Schnupfen'], ['husten', 'Husten'], ['fieber', 'Fieber'], ['allergie', 'Allergie'], ['schwindel', 'Schwindel']];
 const clockFmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
 /* Regler ohne Eintrag hier laufen von 0 bis 10. Zeiten: Bettzeit in Minuten ab 18:00, Aufstehzeit in Minuten ab 00:00. */
 const hFmt = v => String(Math.round(v * 10) / 10).replace('.', ',') + ' h';
@@ -600,8 +671,9 @@ function viewTagebuch() {
   const tiles = ACTS.map(a => mkTile(a, true)), symTiles = SYMPTOMS.map(a => mkTile(a, false));
   const panel = h('div', { class: 'durpanel', hidden: true });
   const count = h('span');
-  const gymHint = h('div', { class: 'gymhint', hidden: true }, h('span', null, 'Für diesen Tag ist ein Training im Gym erfasst.'),
-    h('button', { class: 'btn sm', type: 'button', onclick: () => { cur.acts.kraft = cur.acts.kraft ?? 0; syncActs(); queue(); } }, 'Krafttraining übernehmen'));
+  const gymHint = h('div', { class: 'gymhint', hidden: true }, h('span', null, 'Für diesen Tag ist ein Training erfasst.'),
+    h('button', { class: 'btn sm', type: 'button', id: 'gh-kraft', onclick: () => { cur.acts.kraft = cur.acts.kraft ?? 0; syncActs(); queue(); } }, 'Krafttraining übernehmen'),
+    h('button', { class: 'btn sm', type: 'button', id: 'gh-dehnen', onclick: () => { cur.acts.dehnen = cur.acts.dehnen ?? 0; syncActs(); queue(); } }, 'Dehnen übernehmen'));
   function syncActs() {
     symTiles.forEach(t => t.btn.setAttribute('aria-pressed', String(t.k in cur.acts)));
     tiles.forEach(t => {
@@ -621,7 +693,9 @@ function viewTagebuch() {
     const n = ACTS.filter(([k]) => k in cur.acts).length;
     count.textContent = n ? n + ' ausgewählt' : '';
     legacyHint.hidden = !('arbeit' in cur.acts);
-    gymHint.hidden = !(all('workout').some(w => w.date === date) && !('kraft' in cur.acts));
+    const dw = all('workout').filter(w => w.date === date), exs = dw.flatMap(w => w.exercises || []);
+    const needK = exs.some(e => e.mode !== 'dauer') && !('kraft' in cur.acts), needD = exs.some(e => e.mode === 'dauer') && !('dehnen' in cur.acts);
+    gymHint.hidden = !(needK || needD); gymHint.querySelector('#gh-kraft').hidden = !needK; gymHint.querySelector('#gh-dehnen').hidden = !needD;
   }
 
   /* Schieberegler */
@@ -765,7 +839,7 @@ function viewDaten() {
         ta,
         h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn primary', type: 'button', onclick: () => {
           try {
-            const o = JSON.parse(ta.value); const KINDS = ['diary', 'habit', 'hlog', 'workout', 'metric', 'mval', 'exmeta'];
+            const o = JSON.parse(ta.value); const KINDS = ['diary', 'habit', 'hlog', 'workout', 'metric', 'mval', 'exmeta', 'wtpl'];
             const list = (Array.isArray(o) ? o : o.items || []).filter(x => x && typeof x.id === 'string' && KINDS.includes(x.kind));
             if (!list.length) { msg.textContent = 'Keine gültigen Einträge gefunden.'; return; }
             list.forEach(put); msg.textContent = list.length + ' Einträge importiert.'; ta.value = ''; render();
