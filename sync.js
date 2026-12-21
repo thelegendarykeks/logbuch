@@ -74,7 +74,7 @@ async function gdFind() {
 }
 async function gdRead(id) {
   const t = await (await gdApi('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media')).text();
-  try { const o = JSON.parse(t); return { docs: o.docs || {}, tombs: o.tombs || {} }; } catch { throw new Error('Die Drive-Datei ist beschädigt.'); }
+  try { const o = JSON.parse(t); return { docs: sanitizeStore(isObj(o.docs) ? o.docs : {}), tombs: isObj(o.tombs) ? o.tombs : {} }; } catch { throw new Error('Die Drive-Datei ist beschädigt.'); }
 }
 async function gdWrite(file, payload) {
   const body = JSON.stringify(payload);
@@ -97,6 +97,7 @@ async function gdSync(interactive = false) {
   try {
     await gdToken(interactive);
     gdStampLegacy();
+    let done = false;
     for (let round = 0; round < 3; round++) {
       const file = await gdFind();
       const remote = file ? await gdRead(file.id) : { docs: {}, tombs: {} };
@@ -107,11 +108,13 @@ async function gdSync(interactive = false) {
         GD.fileId = await gdWrite(file, { v: 1, app: 'logbuch', saved: new Date().toISOString(), docs: m.docs, tombs: m.tombs });
       }
       if (m.changedLocal && typeof softRender === 'function') softRender();
-      break;
+      done = true; break;
     }
+    if (!done) throw new Error('Drive wurde gleichzeitig geändert, neuer Versuch folgt.');
     gdSet('ok');
   } catch (e) {
     const m = String(e && e.message || e);
+    if (/gleichzeitig/.test(m)) gdSoon(3000);
     gdSet(/401|Anmeldung|popup|access_denied|immediate|interaction|abgebrochen|login|Zeitüber/i.test(m) ? 'login' : 'fehler', /401/.test(m) ? '' : m);
   } finally {
     GD.busy = false;

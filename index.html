@@ -307,9 +307,43 @@ const LS = 'logbuch.v1', PQ = 'logbuch.pending.v1';
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const TB = 'logbuch.tomb.v1';
+
+/* Schützt vor kaputten oder unvollständigen Einträgen (Import, Abgleich), damit nichts die Ansicht lahmlegt. Gibt null zurück, wenn der Eintrag nicht zu retten ist. */
+const DOC_KINDS = ['diary', 'habit', 'hlog', 'workout', 'metric', 'mval', 'exmeta', 'wtpl'];
+const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const numOrNull = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+function sanitizeDoc(d) {
+  if (!isObj(d) || typeof d.id !== 'string' || !DOC_KINDS.includes(d.kind)) return null;
+  const o = Object.assign({}, d);
+  if (d.kind === 'diary') {
+    if (!isDate(o.date)) return null;
+    o.acts = isObj(o.acts) ? o.acts : {}; o.sliders = isObj(o.sliders) ? o.sliders : {}; o.text = typeof o.text === 'string' ? o.text : ''; o.mood = numOrNull(o.mood) || 0;
+    for (const k in o.sliders) if (numOrNull(o.sliders[k]) == null) delete o.sliders[k]; else o.sliders[k] = numOrNull(o.sliders[k]);
+    for (const k in o.acts) o.acts[k] = numOrNull(o.acts[k]) || 0;
+  } else if (d.kind === 'workout') {
+    if (!isDate(o.date)) return null;
+    o.name = typeof o.name === 'string' ? o.name : '';
+    o.exercises = (Array.isArray(o.exercises) ? o.exercises : []).filter(e => isObj(e) && typeof e.name === 'string').map(e => {
+      const x = Object.assign({}, e), sets = Array.isArray(e.sets) ? e.sets : [];
+      x.sets = e.mode === 'dauer' || sets.some(t => isObj(t) && t.sec != null) ? sets.filter(isObj).map(t => ({ sec: numOrNull(t.sec) })).filter(t => t.sec != null) : sets.filter(isObj).map(t => ({ kg: numOrNull(t.kg), reps: numOrNull(t.reps) }));
+      return x;
+    });
+  } else if (d.kind === 'metric') {
+    o.name = typeof o.name === 'string' && o.name ? o.name : 'Tracker'; o.unit = typeof o.unit === 'string' ? o.unit : ''; o.created = numOrNull(o.created) || 0;
+  } else if (d.kind === 'mval') {
+    o.value = numOrNull(o.value); if (o.value == null || !isDate(o.date) || typeof o.metric !== 'string') return null;
+  } else if (d.kind === 'wtpl') {
+    o.name = typeof o.name === 'string' ? o.name : 'Vorlage';
+    o.exercises = (Array.isArray(o.exercises) ? o.exercises : []).filter(e => isObj(e) && typeof e.name === 'string').map(e => Object.assign({}, e, { sets: numOrNull(e.sets) || 3 }));
+  }
+  return o;
+}
+function sanitizeStore(st) { const out = {}; for (const id in st) { const c = sanitizeDoc(st[id]); if (c) out[id] = c; } return out; }
 let S = lsGet(LS, {});          // id -> Dokument
+S = sanitizeStore(S);
 let TOMB = lsGet(TB, {});       // id -> Zeitpunkt der Löschung (für den Abgleich)
-const APP_VERSION = '2026-12-21.3';
+const APP_VERSION = '2026-12-21.4';
 let pending = lsGet(PQ, {});    // id -> 'set' | 'del'
 let db = null, path = '', col = null;
 
@@ -339,7 +373,7 @@ function del(id) {
 function onSnap(snap) {
   if (snap.metadata && snap.metadata.fromCache && snap.docs.length === 0) return;
   const next = {};
-  snap.docs.forEach(d => { const x = d.data(); if (x && x.kind) next[x.id || d.id] = x; });
+  snap.docs.forEach(d => { const x = sanitizeDoc(d.data()); if (x) next[x.id || d.id] = x; });
   for (const id in pending) {
     if (pending[id] === 'set' && S[id]) next[id] = S[id];
     else if (pending[id] === 'del') delete next[id];
@@ -441,7 +475,7 @@ const blankSets = (mode, n, kg) => Array.from({ length: n }, () => mode === 'dau
 function newWorkout(tpl) {
   const ex = tpl ? tpl.exercises.filter(e => e.name && e.name.trim()).map(e => ({ name: e.name, mode: e.mode || 'kraft', ss: !!e.ss, sets: blankSets(e.mode || 'kraft', e.sets || 3, e.kg) })) : [];
   gym.draft = { id: 'w_' + rid(), kind: 'workout', date: today(), name: tpl ? tpl.name : '', tpl: tpl ? tpl.id : null, exercises: ex };
-  gym.isNew = true; gym.tab = 'training'; gym.choose = false;
+  gym.isNew = true; gym.tab = 'training'; gym.choose = false; gym.err = '';
 }
 function editWorkout(id) {
   const w = clone(S[id]);
@@ -464,9 +498,13 @@ function lastFor(name, exceptId) {
 }
 function saveWorkout() {
   const d = gym.draft;
+  /* Nur Sätze mit Wiederholungen (bzw. Dauer) zählen. Vorbelegte Startgewichte allein sind noch kein erledigter Satz. */
   const ex = d.exercises.filter(e => e.name.trim()).map(e => e.mode === 'dauer'
     ? { name: e.name.trim(), mode: 'dauer', ...(e.ss ? { ss: true } : {}), sets: e.sets.map(s => ({ sec: num(s.sec) })).filter(s => s.sec != null) }
-    : { name: e.name.trim(), ...(e.ss ? { ss: true } : {}), sets: e.sets.map(s => ({ kg: num(s.kg), reps: num(s.reps) })).filter(s => s.kg != null || s.reps != null) });
+    : { name: e.name.trim(), ...(e.ss ? { ss: true } : {}), sets: e.sets.map(s => ({ kg: num(s.kg), reps: num(s.reps) })).filter(s => s.reps != null) })
+    .filter(e => e.sets.length);
+  if (!ex.length) { gym.err = 'Trage bei mindestens einer Übung Wiederholungen (oder bei Dehnübungen die Dauer) ein. Übungen ohne Wiederholungen werden nicht gespeichert.'; render(); return; }
+  gym.err = '';
   const doc = { id: d.id, kind: 'workout', date: d.date || today(), name: d.name.trim(), exercises: ex };
   if (d.tpl) doc.tpl = d.tpl;
   put(doc);
@@ -508,8 +546,9 @@ function viewWorkoutEditor() {
     h('div', { class: 'head' }, h('h1', null, gym.isNew ? 'Neues Training' : 'Training bearbeiten'),
       h('div', { class: 'row' },
         !gym.isNew ? confirmBtn('Löschen', 'btn warn', () => { del(d.id); gym.draft = null; render(); }) : null,
-        h('button', { class: 'btn', type: 'button', onclick: () => { gym.draft = null; render(); } }, 'Abbrechen'),
+        h('button', { class: 'btn', type: 'button', onclick: () => { gym.draft = null; gym.err = ''; render(); } }, 'Abbrechen'),
         h('button', { class: 'btn primary', type: 'button', onclick: saveWorkout }, 'Speichern'))),
+    gym.err ? h('p', { class: 'note', role: 'alert', style: 'color:var(--warn);margin:0 0 12px' }, gym.err) : null,
     body);
 }
 function viewTemplates() {
@@ -873,7 +912,7 @@ function viewDaten() {
         h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn primary', type: 'button', onclick: () => {
           try {
             const o = JSON.parse(ta.value); const KINDS = ['diary', 'habit', 'hlog', 'workout', 'metric', 'mval', 'exmeta', 'wtpl'];
-            const list = (Array.isArray(o) ? o : o.items || []).filter(x => x && typeof x.id === 'string' && KINDS.includes(x.kind));
+            const list = (Array.isArray(o) ? o : o.items || []).map(sanitizeDoc).filter(Boolean);
             if (!list.length) { msg.textContent = 'Keine gültigen Einträge gefunden.'; return; }
             list.forEach(put); msg.textContent = list.length + ' Einträge importiert.'; ta.value = ''; render();
           } catch { msg.textContent = 'Der Text ist kein gültiger Export.'; }

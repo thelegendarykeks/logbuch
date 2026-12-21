@@ -1,8 +1,10 @@
 # Logbuch
 
-Persönliches Logbuch auf Deutsch: Gym, Tagebuch, Gewohnheiten, Tracker und ein Analyse-Dashboard.
+Persönliches Logbuch auf Deutsch: Training mit Vorlagen, Tagebuch, Tracker und ein Analyse-Dashboard.
 
-- `index.html`: App (Vanilla-JavaScript, ohne Build-Schritt)
-- `analyse.js`: Analyse-Dashboard inklusive Korrelationen
+- Läuft komplett im Browser, Daten liegen lokal auf dem Gerät.
+- Installierbar als App (PWA), funktioniert offline.
+- Optionaler Abgleich zwischen Geräten über einen versteckten App-Ordner im eigenen Google Drive (Daten → „Mit Google verbinden“).
+- Keine Server, keine Analyse-Dienste. Die Auswertung rechnet das Gerät.
 
-Die App wurde als Claude-Artifact gebaut. Sie speichert lokal im Browser (`localStorage`) und synchronisiert über die `db`-Funktion der Artifact-Plattform, sofern verfügbar. Außerhalb von Claude läuft sie nur mit lokalem Speicher; die Sicherung geht über den Tab „Daten“.
+Dateien: `index.html` (App), `analyse.js` (Analyse), `demo.js` (Testdatensatz), `sync.js` (Drive-Abgleich), `sw.js` und `manifest.webmanifest` (App-Installation).
