@@ -410,7 +410,7 @@ let gym = { tab: 'training', draft: null, choose: false };
 /* Startvorlagen, in „Vorlagen“ anpassbar. Erst beim Ändern werden sie gespeichert. */
 const DEFAULT_TPLS = [
   { id: 't_torso', name: 'Torso', exercises: [['Schrägbankdrücken', 40], ['Klimmzüge', 14], ['Latzug', 40], ['Schulterdrücken', 14], ['T-Bar', 40], ['Seitheben', 59], ['Butterfly', 66], ['Butterfly (Reverse)', 59], ['Rudern', 45], ['Unterer Rücken', 25]].map(([name, kg]) => ({ name, sets: 3, kg })) },
-  { id: 't_limbs', name: 'Limbs', exercises: [{ name: 'Kniebeugen', sets: 3 }, { name: 'Rumänisches Kreuzheben', sets: 3 }, { name: 'Ausfallschritte', sets: 3 }, { name: 'Bizepscurls', sets: 3 }, { name: 'Trizepsdrücken', sets: 3 }, { name: 'Wadenheben', sets: 3 }] },
+  { id: 't_limbs', name: 'Limbs', exercises: [['Trizeps Pushdowns', 45], ['Trizeps hinterm Kopf', 24, 1], ['Hammercurls', 50], ['Bizeps vor dem Körper', 20], ['Beinbeuger', 59], ['Beinpresse', 150], ['Adduktoren', 63, 1], ['Abduktoren', 54], ['Waden', 80], ['Bauchhölle', 30]].map(([name, kg, ss]) => Object.assign({ name, sets: 3, kg }, ss ? { ss: true } : {})) },
   { id: 't_dehnen', name: 'Dehnen', exercises: ['Hüftbeuger', 'Oberschenkel hinten', 'Oberschenkel vorne', 'Brust und Schultern', 'Nacken', 'Unterer Rücken'].map(n => ({ name: n, sets: 2, mode: 'dauer' })) }
 ];
 function templates() {
@@ -421,7 +421,7 @@ function templates() {
 }
 const blankSets = (mode, n, kg) => Array.from({ length: n }, () => mode === 'dauer' ? { sec: '' } : { kg: kg != null && kg !== '' ? String(kg).replace('.', ',') : '', reps: '' });
 function newWorkout(tpl) {
-  const ex = tpl ? tpl.exercises.filter(e => e.name && e.name.trim()).map(e => ({ name: e.name, mode: e.mode || 'kraft', sets: blankSets(e.mode || 'kraft', e.sets || 3, e.kg) })) : [];
+  const ex = tpl ? tpl.exercises.filter(e => e.name && e.name.trim()).map(e => ({ name: e.name, mode: e.mode || 'kraft', ss: !!e.ss, sets: blankSets(e.mode || 'kraft', e.sets || 3, e.kg) })) : [];
   gym.draft = { id: 'w_' + rid(), kind: 'workout', date: today(), name: tpl ? tpl.name : '', tpl: tpl ? tpl.id : null, exercises: ex };
   gym.isNew = true; gym.tab = 'training'; gym.choose = false;
 }
@@ -447,8 +447,8 @@ function lastFor(name, exceptId) {
 function saveWorkout() {
   const d = gym.draft;
   const ex = d.exercises.filter(e => e.name.trim()).map(e => e.mode === 'dauer'
-    ? { name: e.name.trim(), mode: 'dauer', sets: e.sets.map(s => ({ sec: num(s.sec) })).filter(s => s.sec != null) }
-    : { name: e.name.trim(), sets: e.sets.map(s => ({ kg: num(s.kg), reps: num(s.reps) })).filter(s => s.kg != null || s.reps != null) });
+    ? { name: e.name.trim(), mode: 'dauer', ...(e.ss ? { ss: true } : {}), sets: e.sets.map(s => ({ sec: num(s.sec) })).filter(s => s.sec != null) }
+    : { name: e.name.trim(), ...(e.ss ? { ss: true } : {}), sets: e.sets.map(s => ({ kg: num(s.kg), reps: num(s.reps) })).filter(s => s.kg != null || s.reps != null) });
   const doc = { id: d.id, kind: 'workout', date: d.date || today(), name: d.name.trim(), exercises: ex };
   if (d.tpl) doc.tpl = d.tpl;
   put(doc);
@@ -469,7 +469,8 @@ function viewWorkoutEditor() {
       h('div', { class: 'row' },
         h('div', { class: 'grow' }, h('label', { class: 'l', for: 'ex-' + i }, 'Übung ' + (i + 1)), h('input', { type: 'text', id: 'ex-' + i, list: 'ex-names', placeholder: 'z. B. Bankdrücken', value: ex.name, oninput: e => ex.name = e.target.value, onchange: () => { const el = document.getElementById('hint-' + i); if (el) el.textContent = hintTxt(ex); } })),
         h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Übung entfernen', onclick: () => { d.exercises.splice(i, 1); rerender(); } }, 'Entfernen')),
-      h('div', { class: 'row', style: 'margin-top:8px' }, [['kraft', 'Gewicht und Wdh.'], ['dauer', 'Dauer']].map(([m, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ex.mode === m), onclick: () => { if (ex.mode !== m) { ex.mode = m; ex.sets = blankSets(m, Math.max(1, ex.sets.length)); rerender(); } } }, l))),
+      h('div', { class: 'row', style: 'margin-top:8px' }, [['kraft', 'Gewicht und Wdh.'], ['dauer', 'Dauer']].map(([m, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ex.mode === m), onclick: () => { if (ex.mode !== m) { ex.mode = m; ex.sets = blankSets(m, Math.max(1, ex.sets.length)); rerender(); } } }, l)).concat([h('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!ex.ss), onclick: () => { ex.ss = !ex.ss; rerender(); } }, 'Supersatz mit nächster')])),
+      (i > 0 && d.exercises[i - 1].ss) ? h('p', { class: 'muted small', style: 'margin:6px 0 0' }, 'Supersatz: abwechselnd mit „' + (d.exercises[i - 1].name || 'Übung ' + i) + '“') : null,
       h('p', { class: 'hint num', id: 'hint-' + i }, hintTxt(ex)),
       ex.sets.map((s, j) => ex.mode === 'dauer'
         ? h('div', { class: 'set sec' },
@@ -506,6 +507,7 @@ function viewTemplates() {
         h('input', { type: 'text', list: 'tpl-ex', 'aria-label': 'Übung ' + (i + 1), placeholder: 'Übung', value: ex.name, onchange: e => { ex.name = e.target.value; save(); } }),
         h('div', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' },
           h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ex.mode === 'dauer'), onclick: () => { ex.mode = ex.mode === 'dauer' ? 'kraft' : 'dauer'; save(); render(); } }, ex.mode === 'dauer' ? 'Dauer' : 'Gewicht'),
+          h('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!ex.ss), title: 'Supersatz mit der nächsten Übung', onclick: () => { ex.ss = !ex.ss; if (!ex.ss) delete ex.ss; save(); render(); } }, 'SS'),
           ex.mode === 'dauer' ? null : h('input', { type: 'text', inputmode: 'decimal', class: 'tplkg', 'aria-label': 'Startgewicht in kg, Übung ' + (i + 1), placeholder: 'kg', value: ex.kg != null ? String(ex.kg).replace('.', ',') : '', onchange: e => { const v = num(e.target.value); if (v == null) delete ex.kg; else ex.kg = v; save(); } }),
           h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Weniger Sätze', onclick: () => { ex.sets = Math.max(1, (ex.sets || 3) - 1); save(); render(); } }, '−'),
           h('span', { class: 'num small', style: 'min-width:48px;text-align:center' }, (ex.sets || 3) + (ex.mode === 'dauer' ? ' Durchg.' : ' Sätze')),
