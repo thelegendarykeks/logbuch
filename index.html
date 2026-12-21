@@ -565,7 +565,8 @@ const ICONS = {
   urlaub: ['M5 8h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z', 'M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2', 'M9 12v6', 'M15 12v6'],
   draussen: ['M3 20l6-10 4 6 3-4 5 8z', { cx: 17, cy: 6, r: 2 }],
   meditation: [{ cx: 12, cy: 5, r: 2 }, 'M12 8v4', 'M7 11l5 2 5-2', 'M4 19c1-3 4-4.5 8-4.5s7 1.5 8 4.5z'],
-  zocken: ['M7 7h10a5 5 0 0 1 5 5v3a3 3 0 0 1-5.2 2L15 15H9l-1.8 2A3 3 0 0 1 2 15v-3a5 5 0 0 1 5-5z', 'M7 10v3', 'M5.5 11.5h3', 'M16 11.5h.01', 'M18 13h.01'],
+  zocken_ent: ['M7 7h10a5 5 0 0 1 5 5v3a3 3 0 0 1-5.2 2L15 15H9l-1.8 2A3 3 0 0 1 2 15v-3a5 5 0 0 1 5-5z', 'M7 10v3', 'M5.5 11.5h3', 'M15 11.5c.8-.9 1.6-.9 2.4 0', 'M15 13.8c.8.9 1.6.9 2.4 0'],
+  zocken_komp: ['M7 7h10a5 5 0 0 1 5 5v3a3 3 0 0 1-5.2 2L15 15H9l-1.8 2A3 3 0 0 1 2 15v-3a5 5 0 0 1 5-5z', 'M7 10v3', 'M5.5 11.5h3', 'M16 11.5h.01', 'M18 13h.01'],
   lesen: ['M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z', 'M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z'],
   haushalt: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
   gedanken: ['M7 15a4 4 0 0 1-.6-7.9A5 5 0 0 1 16 6a4 4 0 0 1 1.2 8H7z', { cx: 9, cy: 18.6, r: 1.3 }, { cx: 6, cy: 21.2, r: 0.8 }],
@@ -591,8 +592,8 @@ function icon(k) {
 }
 const ACTS = [['homeoffice', 'Arbeit (Homeoffice)'], ['office', 'Arbeit (Office)'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it', 'Weiterbildung IT'], ['kreativ', 'Kreativ'], ['lesen', 'Lesen'],
   ['beziehung', 'Beziehung'], ['freunde', 'Freunde'], ['kraft', 'Krafttraining'], ['kardio', 'Kardio'], ['spiel', 'Sportspiel'], ['dehnen', 'Dehnen'],
-  ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['gedanken', 'Tiefgründige Gedanken'], ['gespraeche', 'Tiefgründige Gespräche'], ['zocken', 'Zocken'], ['haushalt', 'Haushalt'], ['urlaub', 'Urlaub']];
-const LEGACY_ACTS = [['arbeit', 'Arbeit (alt)']];
+  ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['gedanken', 'Tiefgründige Gedanken'], ['gespraeche', 'Tiefgründige Gespräche'], ['zocken_komp', 'Zocken (kompetitiv)'], ['zocken_ent', 'Zocken (entspannt)'], ['haushalt', 'Haushalt'], ['urlaub', 'Urlaub']];
+const LEGACY_ACTS = [['arbeit', 'Arbeit (alt)'], ['zocken', 'Zocken (alt)']];
 const SYMPTOMS = [['kopf', 'Kopfschmerzen'], ['muskel', 'Muskelkater'], ['hals', 'Halsschmerzen'], ['rueken', 'Rückenschmerzen'], ['nacken', 'Nackenverspannung'], ['gelenk', 'Gelenkschmerzen'], ['bauch', 'Bauchschmerzen'], ['uebel', 'Übelkeit'], ['schnupfen', 'Schnupfen'], ['husten', 'Husten'], ['fieber', 'Fieber'], ['allergie', 'Allergie'], ['schwindel', 'Schwindel']];
 const clockFmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
 /* Regler ohne Eintrag hier laufen von 0 bis 10. Zeiten: Bettzeit in Minuten ab 18:00, Aufstehzeit in Minuten ab 00:00. */
@@ -680,7 +681,7 @@ function viewTagebuch() {
     }
     const n = ACTS.filter(([k]) => k in cur.acts).length;
     count.textContent = n ? n + ' ausgewählt' : '';
-    legacyHint.hidden = !('arbeit' in cur.acts);
+    legacyHint.hidden = !('arbeit' in cur.acts); legacyHint2.hidden = !('zocken' in cur.acts);
     const dw = all('workout').filter(w => w.date === date), exs = dw.flatMap(w => w.exercises || []);
     const needK = exs.some(e => e.mode !== 'dauer') && !('kraft' in cur.acts), needD = exs.some(e => e.mode === 'dauer') && !('dehnen' in cur.acts);
     gymHint.hidden = !(needK || needD); gymHint.querySelector('#gh-kraft').hidden = !needK; gymHint.querySelector('#gh-dehnen').hidden = !needD;
@@ -716,9 +717,11 @@ function viewTagebuch() {
     crInfo.textContent = c != null ? 'Kreativzeit gesamt: ' + hFmt(c) + ', berechnet aus den vier Reglern.' : 'Die Gesamtzeit wird aus den vier Reglern berechnet.';
     sleepInfo.textContent = d != null ? 'Schlafdauer: ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min, berechnet aus Bett- und Aufstehzeit.' : 'Die Schlafdauer wird aus Bett- und Aufstehzeit berechnet.';
   }
-  /* alte „Arbeit“-Einträge zuordnen */
-  const legacyHint = h('div', { class: 'gymhint', hidden: true }, h('span', null, 'In diesem Eintrag steht noch „Arbeit“. Zuordnen:'),
-    ...[['homeoffice', 'Homeoffice'], ['office', 'Office']].map(([nk, l]) => h('button', { class: 'btn sm', type: 'button', onclick: () => { const m = cur.acts.arbeit; delete cur.acts.arbeit; cur.acts[nk] = m || 0; syncActs(); queue(); } }, l)));
+  /* alte Einträge zuordnen */
+  const mkLegacy = (ok, name, opts) => h('div', { class: 'gymhint', hidden: true }, h('span', null, 'In diesem Eintrag steht noch „' + name + '“. Zuordnen:'),
+    ...opts.map(([nk, l]) => h('button', { class: 'btn sm', type: 'button', onclick: () => { const m = cur.acts[ok]; delete cur.acts[ok]; cur.acts[nk] = m || 0; syncActs(); queue(); } }, l)));
+  const legacyHint = mkLegacy('arbeit', 'Arbeit', [['homeoffice', 'Homeoffice'], ['office', 'Office']]);
+  const legacyHint2 = mkLegacy('zocken', 'Zocken', [['zocken_komp', 'Kompetitiv'], ['zocken_ent', 'Entspannt']]);
 
   const step = n => () => { if (diaryFlush) diaryFlush(); dsel = addDays(date, n); render(); };
   const q = dfilter.trim().toLowerCase();
@@ -733,7 +736,7 @@ function viewTagebuch() {
       h('div', { class: 'dcol' },
         h('section', { class: 'card' },
           h('div', { class: 'cardhead', style: 'margin-bottom:12px' }, h('h2', { style: 'margin:0' }, 'Aktivitäten'), h('span', { class: 'muted small' }, count)),
-          h('div', { class: 'acts' }, tiles.map(t => t.el)), panel, gymHint, legacyHint),
+          h('div', { class: 'acts' }, tiles.map(t => t.el)), panel, gymHint, legacyHint, legacyHint2),
         h('section', { class: 'card' },
           h('h2', null, 'Gesundheit'),
           SLIDER_GROUPS.filter(g => g[2] === 'gesundheit').map(([g, list]) => [h('div', { class: 'grp' }, g), list.filter(x => !x[4]).map(slider), g.startsWith('Schlaf') ? sleepInfo : null]),

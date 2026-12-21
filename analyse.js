@@ -7,7 +7,7 @@ const AGROUPS = [
   ['Arbeit & Lernen', ['homeoffice', 'office', 'arbeit', 'uni', 'lernen', 'it'], 'var(--c1)'],
   ['Bewegung', ['kraft', 'kardio', 'spiel', 'dehnen', 'draussen'], 'var(--c2)'],
   ['Sozial', ['beziehung', 'freunde', 'gespraeche'], 'var(--c3)'],
-  ['Erholung & Kreativ', ['meditation', 'lesen', 'zocken', 'kreativ', 'gedanken', 'urlaub'], 'var(--c4)'],
+  ['Erholung & Kreativ', ['meditation', 'lesen', 'zocken', 'zocken_komp', 'zocken_ent', 'kreativ', 'gedanken', 'urlaub'], 'var(--c4)'],
   ['Haushalt', ['haushalt'], 'var(--c5)']
 ];
 const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Rumpf', 'Ganzkörper'];
