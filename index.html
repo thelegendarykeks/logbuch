@@ -510,6 +510,8 @@ function viewGym() {
 
 /* ---------- Tagebuch ---------- */
 const ICONS = {
+  homeoffice: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M9 13h6v4H9z', 'M8 19h8'],
+  office: ['M4 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17', 'M15 9h4a1 1 0 0 1 1 1v11', 'M8 7h3', 'M8 11h3', 'M8 15h3', 'M2 21h20'],
   arbeit: ['M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z', 'M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6', 'M3 13h18'],
   uni: ['M2 9l10-5 10 5-10 5z', 'M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5', 'M22 9v6'],
   lernen: ['M9 18h6', 'M10 21h4', 'M12 3a6 6 0 0 0-3.8 10.6c.7.6 1 1.4 1 2.4h5.6c0-1 .3-1.8 1-2.4A6 6 0 0 0 12 3z'],
@@ -537,9 +539,10 @@ function icon(k) {
   ICONS[k].forEach(d => svg.append(typeof d === 'string' ? sv('path', { d }) : sv('circle', d)));
   return svg;
 }
-const ACTS = [['arbeit', 'Arbeit'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it', 'Weiterbildung IT'], ['kreativ', 'Kreativ'], ['lesen', 'Lesen'],
+const ACTS = [['homeoffice', 'Arbeit (Homeoffice)'], ['office', 'Arbeit (Office)'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it', 'Weiterbildung IT'], ['kreativ', 'Kreativ'], ['lesen', 'Lesen'],
   ['beziehung', 'Beziehung'], ['freunde', 'Freunde'], ['kraft', 'Krafttraining'], ['kardio', 'Kardio'], ['spiel', 'Sportspiel'], ['dehnen', 'Dehnen'],
   ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['gedanken', 'Tiefgründige Gedanken'], ['gespraeche', 'Tiefgründige Gespräche'], ['zocken', 'Zocken'], ['haushalt', 'Haushalt']];
+const LEGACY_ACTS = [['arbeit', 'Arbeit (alt)']];
 const SYMPTOMS = [['kopf', 'Kopfschmerzen'], ['muskel', 'Muskelkater'], ['hals', 'Halsschmerzen']];
 const clockFmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
 /* Regler ohne Eintrag hier laufen von 0 bis 10. Zeiten: Bettzeit in Minuten ab 18:00, Aufstehzeit in Minuten ab 00:00. */
@@ -550,15 +553,21 @@ const SLIDER_OPTS = {
   bett: { min: 0, max: 720, step: 15, def: 300, fmt: v => clockFmt(1080 + v) },
   aufstehen: { min: 180, max: 720, step: 15, def: 420, fmt: v => clockFmt(v) }
 };
+/* Schlafdauer in Stunden aus Bett- und Aufstehzeit, sonst null. */
+function derivedSleep(sl) {
+  if (sl.bett == null || sl.aufstehen == null) return null;
+  const m = ((sl.aufstehen - (1080 + sl.bett) % 1440) + 1440) % 1440;
+  return m > 0 && m <= 960 ? m / 60 : null;
+}
 const sliderMeta = k => SLIDER_OPTS[k] || { min: 0, max: 10, step: 1, def: 5, fmt: v => String(Math.round(v * 10) / 10).replace('.', ',') };
 /* [Schlüssel, Name, links, rechts]; Gruppe: [Name, Regler, Karte] */
 const SLIDER_GROUPS = [
-  ['Schlaf, letzte Nacht', [['schlafdauer', 'Schlafdauer', '0 h', '12 h'], ['schlaf', 'Schlafqualität', 'schlecht', 'erholsam'], ['bett', 'Ins Bett gegangen', '18:00', '06:00'], ['aufstehen', 'Aufgestanden', '03:00', '12:00']], 'gesundheit'],
+  ['Schlaf, letzte Nacht', [['schlaf', 'Schlafqualität', 'schlecht', 'erholsam'], ['bett', 'Ins Bett gegangen', '18:00', '06:00'], ['aufstehen', 'Aufgestanden', '03:00', '12:00'], ['schlafdauer', 'Schlafdauer', '0 h', '12 h', { derived: true }]], 'gesundheit'],
   ['Allgemein', [['gesund', 'Gesundheitsgefühl', 'krank', 'topfit']], 'gesundheit'],
   ['Körper', [['energie', 'Energie', 'erschöpft', 'voller Energie'], ['essen', 'Gesund essen', 'ungesund', 'sehr gesund']], 'befinden'],
   ['Gefühl', [['glueck', 'Glücklich sein', 'unglücklich', 'sehr glücklich'], ['ruhe', 'Innere Ruhe', 'unruhig', 'sehr ruhig'], ['stress', 'Stress', 'entspannt', 'sehr gestresst']], 'befinden'],
   ['Sinn', [['sinn', 'Sinn', 'sinnlos', 'sehr sinnvoll'], ['erfolg', 'Erfolgsgefühl', 'keins', 'stark']], 'befinden'],
-  ['Alltag', [['short', 'Short Content', 'nichts', 'sehr viel'], ['long', 'Long Content', 'nichts', 'sehr viel'], ['lernen', 'Lernen', 'nichts', 'intensiv']], 'befinden'],
+  ['Alltag', [['produktiv', 'Produktiv', 'gar nicht', 'sehr produktiv'], ['lernen', 'Lernen', 'nichts', 'intensiv'], ['sport', 'Sport', 'nichts', 'sehr viel'], ['zocken', 'Zocken', 'nichts', 'sehr viel'], ['short', 'Short Content', 'nichts', 'sehr viel'], ['long', 'Long Content', 'nichts', 'sehr viel']], 'befinden'],
   ['Zeit und Gefühl', [['sex_zeit', 'Zeit für Sexualität', '0 h', '6 h'], ['sex_gefuehl', 'Wie es mir damit geht', 'schlecht', 'sehr gut']], 'sexualitaet']
 ];
 const DURS = [15, 30, 60, 90, 120, 180, 240, 360, 480];
@@ -611,6 +620,7 @@ function viewTagebuch() {
     }
     const n = ACTS.filter(([k]) => k in cur.acts).length;
     count.textContent = n ? n + ' ausgewählt' : '';
+    legacyHint.hidden = !('arbeit' in cur.acts);
     gymHint.hidden = !(all('workout').some(w => w.date === date) && !('kraft' in cur.acts));
   }
 
@@ -636,21 +646,15 @@ function viewTagebuch() {
     paint();
     return row;
   }
-  /* Schlafdauer aus Bett- und Aufstehzeit vorschlagen */
-  const sleepSpan = h('span');
-  const sleepHint = h('div', { class: 'gymhint', hidden: true }, sleepSpan,
-    h('button', { class: 'btn sm', type: 'button', onclick: () => { const v = sleepSuggest(); if (v && v.hrs <= 12) { cur.sliders.schlafdauer = v.hrs; paints.schlafdauer(); hintSync(); queue(); } } }, 'Als Schlafdauer übernehmen'));
-  function sleepSuggest() {
-    const b = cur.sliders.bett, a = cur.sliders.aufstehen; if (b == null || a == null) return null;
-    const dur = ((a - (1080 + b) % 1440) + 1440) % 1440, hrs = Math.round(dur / 60 * 2) / 2;
-    return { dur, hrs };
-  }
+  /* Schlafdauer wird berechnet */
+  const sleepInfo = h('p', { class: 'hint num' });
   function hintSync() {
-    const r = sleepSuggest();
-    if (!r || r.hrs > 12 || cur.sliders.schlafdauer === r.hrs) { sleepHint.hidden = true; return; }
-    sleepSpan.textContent = 'Aus Bett- und Aufstehzeit: ' + Math.floor(r.dur / 60) + ' h ' + (r.dur % 60) + ' min.';
-    sleepHint.hidden = false;
+    const d = derivedSleep(cur.sliders), m = d != null ? Math.round(d * 60) : 0;
+    sleepInfo.textContent = d != null ? 'Schlafdauer: ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min, berechnet aus Bett- und Aufstehzeit.' : 'Die Schlafdauer wird aus Bett- und Aufstehzeit berechnet.';
   }
+  /* alte „Arbeit“-Einträge zuordnen */
+  const legacyHint = h('div', { class: 'gymhint', hidden: true }, h('span', null, 'In diesem Eintrag steht noch „Arbeit“. Zuordnen:'),
+    ...[['homeoffice', 'Homeoffice'], ['office', 'Office']].map(([nk, l]) => h('button', { class: 'btn sm', type: 'button', onclick: () => { const m = cur.acts.arbeit; delete cur.acts.arbeit; cur.acts[nk] = m || 0; syncActs(); queue(); } }, l)));
 
   const step = n => () => { if (diaryFlush) diaryFlush(); dsel = addDays(date, n); render(); };
   const q = dfilter.trim().toLowerCase();
@@ -665,10 +669,10 @@ function viewTagebuch() {
       h('div', { class: 'dcol' },
         h('section', { class: 'card' },
           h('div', { class: 'cardhead', style: 'margin-bottom:12px' }, h('h2', { style: 'margin:0' }, 'Aktivitäten'), h('span', { class: 'muted small' }, count)),
-          h('div', { class: 'acts' }, tiles.map(t => t.el)), panel, gymHint),
+          h('div', { class: 'acts' }, tiles.map(t => t.el)), panel, gymHint, legacyHint),
         h('section', { class: 'card' },
           h('h2', null, 'Gesundheit'),
-          SLIDER_GROUPS.filter(g => g[2] === 'gesundheit').map(([g, list]) => [h('div', { class: 'grp' }, g), list.map(slider), g.startsWith('Schlaf') ? sleepHint : null]),
+          SLIDER_GROUPS.filter(g => g[2] === 'gesundheit').map(([g, list]) => [h('div', { class: 'grp' }, g), list.filter(x => !x[4]).map(slider), g.startsWith('Schlaf') ? sleepInfo : null]),
           h('div', { class: 'grp' }, 'Beschwerden heute'),
           h('div', { class: 'acts' }, symTiles.map(t => t.el)))),
       h('div', { class: 'dcol' },

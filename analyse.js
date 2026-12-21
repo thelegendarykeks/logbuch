@@ -4,15 +4,15 @@
 const AN = { range: 90, line: 'glueck', ex: null };
 const RANGES = [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, 'Jahr'], [0, 'Alles']];
 const AGROUPS = [
-  ['Arbeit & Lernen', ['arbeit', 'uni', 'lernen', 'it'], 'var(--c1)'],
+  ['Arbeit & Lernen', ['homeoffice', 'office', 'arbeit', 'uni', 'lernen', 'it'], 'var(--c1)'],
   ['Bewegung', ['kraft', 'kardio', 'spiel', 'dehnen', 'draussen'], 'var(--c2)'],
   ['Sozial', ['beziehung', 'freunde', 'gespraeche'], 'var(--c3)'],
   ['Erholung & Kreativ', ['meditation', 'lesen', 'zocken', 'kreativ', 'gedanken'], 'var(--c4)'],
   ['Haushalt', ['haushalt'], 'var(--c5)']
 ];
 const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Rumpf', 'Ganzkörper'];
-const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund', 'sex_gefuehl'];
-const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.' };
+const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund', 'sex_gefuehl', 'produktiv'];
+const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.', produktiv: 'Prod.', sport: 'Sport', zocken: 'Zocken' };
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /* ---------- Statistik ---------- */
@@ -67,7 +67,7 @@ function buildDM() {
   DM = new Map();
   all('diary').forEach(e => {
     const sl = Object.assign({}, e.sliders); if (e.mood && sl.glueck == null) sl.glueck = e.mood * 2;
-    const acts = e.acts || {};
+    const acts = e.acts || {}, ds = derivedSleep(sl); if (ds != null) sl.schlafdauer = ds;
     DM.set(e.date, { acts, sl, fill: Object.keys(acts).length > 0 || Object.keys(sl).length > 0 });
   });
   WK = new Set(all('workout').map(w => w.date));
@@ -205,8 +205,8 @@ function heat(rowLabels, colLabels, get, o) {
 /* ---------- Zusammenhänge ---------- */
 function anVars() {
   const V = [];
-  SLIDERS().forEach(([k, l]) => V.push({ id: 's:' + k, k, label: l, kind: 'num', cat: 'slider', get: d => sval(d, k) }));
-  ACTS.forEach(([k, l]) => V.push({ id: 'a:' + k, k, label: l, kind: 'bin', cat: 'act', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
+  SLIDERS().forEach(([k, l]) => V.push({ id: 's:' + k, k, label: ACTS.some(x => x[1] === l) ? l + ' (Regler)' : l, kind: 'num', cat: 'slider', get: d => sval(d, k) }));
+  ACTS.concat(LEGACY_ACTS).forEach(([k, l]) => V.push({ id: 'a:' + k, k, label: l, kind: 'bin', cat: 'act', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
   all('habit').forEach(x => V.push({ id: 'h:' + x.id, k: x.id, label: x.name, kind: 'bin', cat: 'habit', get: d => filled(d) ? (S['l_' + x.id + '_' + d] ? 1 : 0) : null }));
   SYMPTOMS.forEach(([k, l]) => V.push({ id: 'y:' + k, k, label: l, kind: 'bin', cat: 'symp', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
   V.push({ id: 'g:gym', k: 'gym', label: 'Training im Gym', kind: 'bin', cat: 'gym', get: d => filled(d) ? (WK.has(d) ? 1 : 0) : null });
@@ -383,7 +383,7 @@ function secBefinden(info) {
 /* ---------- Aktivitäten ---------- */
 function secAktivitaeten(info) {
   const fd = info.days.filter(filled), nf_ = fd.length;
-  const stats = ACTS.map(([k, l]) => {
+  const stats = ACTS.concat(LEGACY_ACTS).map(([k, l]) => {
     let days = 0, min = 0; fd.forEach(d => { const a = DM.get(d).acts; if (k in a) { days++; min += a[k] || 0; } });
     return { k, l, days, min };
   }).filter(x => x.days).sort((a, b) => b.days - a.days);
