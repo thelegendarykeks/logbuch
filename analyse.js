@@ -365,27 +365,27 @@ function freeCompare(info) {
     h('div', { class: 'fcgrid' }, mkSel('fx', 'Wert 1 (Einfluss)'), mkSel('fy', 'Wert 2 (Ergebnis)'), h('label', { class: 'fcsel' }, h('span', null, 'Zeitbezug'), lagSel)), out);
 }
 
-/* Zwei Werte untereinander im Zeitverlauf: gleiche Tage übereinander, jede Spur mit eigener Farbe und eigener Skala. */
+/* Zwei Werte in einer Grafik: eigene Skala je Wert (links Wert 1, rechts Wert 2), unterschiedliche Farben und Formen. */
 function pairLines(info, px, py) {
-  const W = 440, lane = 96, gap = 10, m = { l: 50, r: 10, t: 6, b: 24 }, iw = W - m.l - m.r, n = info.days.length, H = m.t + 2 * lane + gap + m.b;
+  const W = 440, H = 260, m = { l: 52, r: 52, t: 10, b: 28 }, iw = W - m.l - m.r, ih = H - m.t - m.b, n = info.days.length;
   const X = i => m.l + (n > 1 ? i / (n - 1) * iw : iw / 2);
-  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Verlauf von ' + px.label + ' und ' + py.label + ' untereinander' });
-  const defs = [[px, 'var(--fc1)', 'circle', 0], [py, 'var(--fc2)', 'diamond', 1]];
-  for (const [v, col, shape, row] of defs) {
-    const vals = info.days.map(d => v.get(d)), f = vals.filter(x => x != null), y0 = m.t + row * (lane + gap);
-    svg.append(sv('rect', { x: m.l, y: y0, width: iw, height: lane, class: 'sbg' }));
-    if (!f.length) { svg.append(text({ class: 'ax', x: m.l + 8, y: y0 + lane / 2 }, 'keine Daten')); continue; }
-    const lo = Math.min(...f), hi = Math.max(...f), Y = x => y0 + lane - 8 - (hi === lo ? 0.5 : (x - lo) / (hi - lo)) * (lane - 16);
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Verlauf von ' + px.label + ' und ' + py.label + ' in einer Grafik' });
+  svg.append(sv('rect', { x: m.l, y: m.t, width: iw, height: ih, class: 'sbg' }));
+  const rad = n > 100 ? 2.6 : n > 45 ? 3.4 : 4.2;
+  [[px, 'var(--fc1)', 'circle', 'start'], [py, 'var(--fc2)', 'diamond', 'end']].forEach(([v, col, shape, side]) => {
+    const vals = info.days.map(d => v.get(d)), f = vals.filter(x => x != null); if (!f.length) return;
+    const lo = Math.min(...f), hi = Math.max(...f), Y = x => m.t + ih - 6 - (hi === lo ? 0.5 : (x - lo) / (hi - lo)) * (ih - 12);
     let d = '', pen = false;
     vals.forEach((x, i) => { if (x == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); pen = true; });
-    svg.append(sv('path', { d, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'round', opacity: 0.85 }));
-    if (n <= 100) vals.forEach((x, i) => { if (x == null) return; const cx = X(i), cy = Y(x); svg.append(shape === 'circle' ? sv('circle', { cx, cy, r: 3.6, fill: col }) : sv('rect', { x: cx - 3.4, y: cy - 3.4, width: 6.8, height: 6.8, fill: col, transform: `rotate(45 ${cx} ${cy})` })); });
-    svg.append(text({ class: 'ax', x: m.l - 6, y: y0 + 14, 'text-anchor': 'end', fill: col, style: 'fill:' + col }, fS(v.k, hi)));
-    svg.append(text({ class: 'ax', x: m.l - 6, y: y0 + lane - 4, 'text-anchor': 'end', style: 'fill:' + col }, fS(v.k, lo)));
-  }
+    svg.append(sv('path', { d, fill: 'none', stroke: col, 'stroke-width': 1.4, 'stroke-linejoin': 'round', opacity: 0.45 }));
+    vals.forEach((x, i) => { if (x == null) return; const cx = X(i), cy = Y(x); svg.append(shape === 'circle' ? sv('circle', { cx, cy, r: rad, fill: col, stroke: 'var(--surface)', 'stroke-width': 0.8 }) : sv('rect', { x: cx - rad * 0.95, y: cy - rad * 0.95, width: rad * 1.9, height: rad * 1.9, fill: col, stroke: 'var(--surface)', 'stroke-width': 0.8, transform: `rotate(45 ${cx} ${cy})` })); });
+    const ax = side === 'start' ? m.l - 6 : W - m.r + 6;
+    svg.append(text({ class: 'ax', x: ax, y: m.t + 12, 'text-anchor': side === 'start' ? 'end' : 'start', style: 'fill:' + col + ';font-weight:600' }, fS(v.k, hi)));
+    svg.append(text({ class: 'ax', x: ax, y: m.t + ih - 2, 'text-anchor': side === 'start' ? 'end' : 'start', style: 'fill:' + col + ';font-weight:600' }, fS(v.k, lo)));
+  });
   [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => svg.append(text({ class: 'ax', x: X(i), y: H - 6, 'text-anchor': k === 0 ? 'start' : k === 2 ? 'end' : 'middle' }, fmt(info.days[i], { day: 'numeric', month: 'short' }))));
-  return h('div', null, svg, legend([['Wert 1: ' + px.label, 'var(--fc1)'], ['Wert 2: ' + py.label, 'var(--fc2)']]),
-    h('p', { class: 'hint' }, 'Beide Spuren zeigen dieselben Tage untereinander, jede mit eigener Skala (oben = höchster, unten = niedrigster Wert im Zeitraum).'));
+  return h('div', null, svg, legend([['Wert 1: ' + px.label + ' (Skala links)', 'var(--fc1)'], ['Wert 2: ' + py.label + ' (Skala rechts)', 'var(--fc2)']]),
+    h('p', { class: 'hint' }, 'Beide Werte liegen in einer Grafik, jeder mit eigener Skala (oben = höchster, unten = niedrigster Wert im Zeitraum). Blaue Kreise: Wert 1, orange Rauten: Wert 2.'));
 }
 const metaStep = v => v.cat === 'slider' ? (metaOf(v.k).step || 1) : 0;
 
