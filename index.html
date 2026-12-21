@@ -607,12 +607,18 @@ const clockFmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return
 const hFmt = v => String(Math.round(v * 10) / 10).replace('.', ',') + ' h';
 const SLIDER_OPTS = {
   schlafdauer: { min: 0, max: 12, step: 0.5, def: 7.5, fmt: v => hFmt(v) },
-  sex_zeit: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
-  kr_musik: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
-  kr_schreiben: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
-  kr_malen: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
-  kr_dnd: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
-  kr_gesamt: { min: 0, max: 12, step: 0.5, def: 1, fmt: v => hFmt(v) },
+  sex_zeit: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  kr_musik: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  kr_schreiben: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  kr_malen: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  kr_dnd: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  kr_gesamt: { min: 0, max: 12, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  produktiv_h: { min: 0, max: 12, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  lernen_h: { min: 0, max: 10, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  sport_h: { min: 0, max: 4, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  zocken_h: { min: 0, max: 10, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  short_h: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  long_h: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
   bett: { min: 0, max: 720, step: 15, def: 300, fmt: v => clockFmt(1080 + v) },
   aufstehen: { min: 180, max: 720, step: 15, def: 420, fmt: v => clockFmt(v) }
 };
@@ -633,7 +639,7 @@ const SLIDER_GROUPS = [
   ['Körper', [['energie', 'Energie', 'erschöpft', 'voller Energie'], ['essen', 'Gesund essen', 'ungesund', 'sehr gesund']], 'befinden'],
   ['Gefühl', [['glueck', 'Glücklich sein', 'unglücklich', 'sehr glücklich'], ['ruhe', 'Innere Ruhe', 'unruhig', 'sehr ruhig'], ['stress', 'Stress', 'entspannt', 'sehr gestresst']], 'befinden'],
   ['Sinn', [['sinn', 'Sinn', 'sinnlos', 'sehr sinnvoll'], ['erfolg', 'Erfolgsgefühl', 'keins', 'stark']], 'befinden'],
-  ['Alltag', [['produktiv', 'Produktiv', 'gar nicht', 'sehr produktiv'], ['lernen', 'Lernen', 'nichts', 'intensiv'], ['sport', 'Sport', 'nichts', 'sehr viel'], ['zocken', 'Zocken', 'nichts', 'sehr viel'], ['short', 'Short Content', 'nichts', 'sehr viel'], ['long', 'Long Content', 'nichts', 'sehr viel']], 'befinden'],
+  ['Alltag, Stunden', [['produktiv_h', 'Produktiv', '0 h', '12 h'], ['lernen_h', 'Lernen', '0 h', '10 h'], ['sport_h', 'Sport', '0 h', '4 h'], ['zocken_h', 'Zocken', '0 h', '10 h'], ['short_h', 'Short Content', '0 h', '6 h'], ['long_h', 'Long Content', '0 h', '6 h']], 'befinden'],
   ['Kreativzeit', [['kr_musik', 'Musik', '0 h', '6 h'], ['kr_schreiben', 'Schreiben', '0 h', '6 h'], ['kr_malen', 'Malen', '0 h', '6 h'], ['kr_dnd', 'DnD', '0 h', '6 h'], ['kr_gesamt', 'Kreativzeit gesamt', '0 h', '12 h', { derived: true }]], 'kreativitaet'],
   ['Zeit und Gefühl', [['sex_zeit', 'Zeit für Sexualität', '0 h', '6 h'], ['sex_gefuehl', 'Wie es mir damit geht', 'schlecht', 'sehr gut']], 'sexualitaet']
 ];

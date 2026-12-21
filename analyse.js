@@ -11,9 +11,9 @@ const AGROUPS = [
   ['Haushalt', ['haushalt'], 'var(--c5)']
 ];
 const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Rumpf', 'Ganzkörper'];
-const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund', 'sex_gefuehl', 'produktiv'];
-const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.', produktiv: 'Prod.', sport: 'Sport', zocken: 'Zocken', kr_musik: 'Musik', kr_schreiben: 'Schreib.', kr_malen: 'Malen', kr_dnd: 'DnD', kr_gesamt: 'Kreativ' };
-const HOURS = ['schlafdauer', 'sex_zeit', 'kr_gesamt', 'kr_musik', 'kr_schreiben', 'kr_malen', 'kr_dnd'];
+const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund', 'sex_gefuehl', 'produktiv_h'];
+const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', produktiv_h: 'Prod.', lernen_h: 'Lernen', sport_h: 'Sport', zocken_h: 'Zocken', short_h: 'Short', long_h: 'Long', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.', produktiv: 'Prod.', sport: 'Sport', zocken: 'Zocken', kr_musik: 'Musik', kr_schreiben: 'Schreib.', kr_malen: 'Malen', kr_dnd: 'DnD', kr_gesamt: 'Kreativ' };
+const HOURS = ['produktiv_h', 'lernen_h', 'sport_h', 'zocken_h', 'short_h', 'long_h', 'schlafdauer', 'sex_zeit', 'kr_gesamt', 'kr_musik', 'kr_schreiben', 'kr_malen', 'kr_dnd'];
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /* ---------- Statistik ---------- */
