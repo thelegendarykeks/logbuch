@@ -343,7 +343,7 @@ function sanitizeStore(st) { const out = {}; for (const id in st) { const c = sa
 let S = lsGet(LS, {});          // id -> Dokument
 S = sanitizeStore(S);
 let TOMB = lsGet(TB, {});       // id -> Zeitpunkt der Löschung (für den Abgleich)
-const APP_VERSION = '2026-12-21.4';
+const APP_VERSION = '2026-12-21.5';
 let pending = lsGet(PQ, {});    // id -> 'set' | 'del'
 let db = null, path = '', col = null;
 
@@ -881,6 +881,21 @@ function viewTracker() {
 
 /* ---------- Daten ---------- */
 
+function updateCard() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return null;
+  const msg = h('p', { class: 'saved', role: 'status' });
+  return h('section', { class: 'card' }, h('h2', null, 'App-Update'),
+    h('p', { class: 'muted small', style: 'margin:0 0 12px' }, 'Aktuelle Version: ' + APP_VERSION + '. Wenn hier eine ältere Version steht als erwartet: Hiermit werden die zwischengespeicherten App-Dateien gelöscht und neu geladen. Deine Einträge bleiben erhalten.'),
+    h('button', { class: 'btn', type: 'button', onclick: async () => {
+      msg.textContent = 'Aktualisiere …';
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister()));
+        const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k)));
+        location.reload();
+      } catch { msg.textContent = 'Aktualisieren nicht möglich. Seite im Browser neu laden.'; }
+    } }, 'App neu laden und aktualisieren'), msg);
+}
+
 function gdCard() {
   if (typeof gdAvailable !== 'function' || !gdAvailable()) return h('section', { class: 'card' }, h('h2', null, 'Google Drive'), h('p', { class: 'muted small', style: 'margin:0' }, 'Der Abgleich über Google Drive ist in der installierten App verfügbar (Adresse mit https), nicht in Claude und nicht aus einer lokalen Datei. App-Version: ' + APP_VERSION));
   const st = !GD.on ? 'Nicht verbunden.' : GD.state === 'ok' ? 'Verbunden, zuletzt abgeglichen um ' + GD.last.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr.' : GD.state === 'sync' ? 'Gleiche ab …' : GD.state === 'login' ? 'Verbunden, aber eine neue Google-Anmeldung ist nötig.' : 'Abgleich fehlgeschlagen' + (GD.msg ? ': ' + GD.msg : '.');
@@ -903,6 +918,7 @@ function viewDaten() {
       h('section', { class: 'card' }, h('h2', null, 'Speicherort'),
         h('p', { style: 'margin:0' }, synced ? 'Deine Daten werden in deinem Claude-Konto gespeichert und auf allen Geräten synchronisiert, auf denen du angemeldet bist.' : 'Deine Daten liegen nur in diesem Browser. Öffne das Logbuch angemeldet in Claude, damit sie synchronisiert werden. Lokale Einträge werden dann automatisch übernommen.')),
       gdCard(),
+      updateCard(),
       h('section', { class: 'card' }, h('h2', null, 'Sicherung'),
         h('p', { class: 'muted small', style: 'margin:0 0 12px' }, 'Kopiere den Text und bewahre ihn sicher auf, zum Beispiel in einer Notiz.'),
         h('div', { class: 'row', style: 'margin-bottom:8px' }, h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(json); msg.textContent = 'Kopiert.'; } catch { msg.textContent = 'Kopieren nicht möglich. Markiere den Text unten und kopiere ihn von Hand.'; $('#io-out')?.select(); } } }, 'Alles kopieren')),
