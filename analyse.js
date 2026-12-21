@@ -11,8 +11,8 @@ const AGROUPS = [
   ['Haushalt', ['haushalt'], 'var(--c5)']
 ];
 const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Rumpf', 'Ganzkörper'];
-const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg'];
-const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen' };
+const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund'];
+const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.' };
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /* ---------- Statistik ---------- */
@@ -83,6 +83,10 @@ const getter = k => k === 'index' ? wbIndex : d => sval(d, k);
 function avgOver(days, k) { const g = getter(k), v = days.map(g).filter(x => x != null); return v.length ? { m: mean(v), n: v.length } : null; }
 const SLIDERS = () => SLIDER_GROUPS.flatMap(g => g[1]);
 const wdIdx = d => (parse(d).getDay() + 6) % 7;
+const metaOf = k => k === 'index' ? { min: 0, max: 10, step: 1, def: 5, fmt: v => f1(v) } : sliderMeta(k);
+const fS = (k, v) => SLIDER_OPTS[k] ? SLIDER_OPTS[k].fmt(v) : f1(v);
+const nrm = (k, v) => { const m = metaOf(k); return (v - m.min) / (m.max - m.min) * 10; };
+function diffTxt(k, d) { const a = Math.abs(d); return k === 'schlafdauer' ? f1(a) + ' h' : (k === 'bett' || k === 'aufstehen') ? Math.round(a) + ' Min' : f1(a); }
 
 function rangeInfo() {
   const t = today(); let start;
@@ -121,6 +125,7 @@ function lineChart(o) {
   if (lo == null) { lo = Math.min(...all_); hi = Math.max(...all_); if (lo === hi) { lo -= 1; hi += 1; } const pd = (hi - lo) * 0.12; lo -= pd; hi += pd; }
   const X = i => m.l + (n <= 1 ? iw / 2 : i * iw / (n - 1)), Y = v => m.t + ih - (v - lo) / (hi - lo) * ih;
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': o.label || 'Diagramm' });
+  if (o.band) svg.append(sv('rect', { class: 'band', x: m.l, width: iw, y: Y(o.band[1]), height: Math.max(0, Y(o.band[0]) - Y(o.band[1])) }));
   const ticks = o.ticks || [0, 1, 2, 3].map(k => lo + (hi - lo) * k / 3);
   ticks.forEach(v => { const y = Y(v); svg.append(sv('line', { class: 'gl', x1: m.l, x2: W - m.r, y1: y, y2: y })); svg.append(text({ class: 'ax', x: m.l - 6, y: y + 4, 'text-anchor': 'end' }, (o.yfmt || (q => f1(q).replace(/,0$/, '')))(v))); });
   [...new Set([0, Math.floor((n - 1) / 2), n - 1])].forEach((i, k, arr) => svg.append(text({ class: 'ax', x: X(i), y: H - 8, 'text-anchor': k === 0 ? 'start' : k === arr.length - 1 ? 'end' : 'middle' }, fmt(o.dates[i], { day: 'numeric', month: 'short' }))));
@@ -203,6 +208,7 @@ function anVars() {
   SLIDERS().forEach(([k, l]) => V.push({ id: 's:' + k, k, label: l, kind: 'num', cat: 'slider', get: d => sval(d, k) }));
   ACTS.forEach(([k, l]) => V.push({ id: 'a:' + k, k, label: l, kind: 'bin', cat: 'act', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
   all('habit').forEach(x => V.push({ id: 'h:' + x.id, k: x.id, label: x.name, kind: 'bin', cat: 'habit', get: d => filled(d) ? (S['l_' + x.id + '_' + d] ? 1 : 0) : null }));
+  SYMPTOMS.forEach(([k, l]) => V.push({ id: 'y:' + k, k, label: l, kind: 'bin', cat: 'symp', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
   V.push({ id: 'g:gym', k: 'gym', label: 'Training im Gym', kind: 'bin', cat: 'gym', get: d => filled(d) ? (WK.has(d) ? 1 : 0) : null });
   all('metric').forEach(m => V.push({ id: 'm:' + m.id, k: m.id, label: m.name, kind: 'num', cat: 'metric', get: d => S['v_' + m.id + '_' + d]?.value ?? null }));
   return V;
@@ -287,8 +293,8 @@ function insights(info, corr) {
   if (![0, 1, 2].some(i => filled(addDays(t, -i)))) out.push('In den letzten 3 Tagen hast du kein Befinden oder keine Aktivitäten erfasst.');
   if (info.n >= 21) {
     const last7 = info.days.slice(-7), shifts = [];
-    SLIDERS().forEach(([k, l]) => { const a = avgOver(last7, k), b = avgOver(info.days, k); if (a && b && a.n >= 3 && b.n >= 10) shifts.push({ s: Math.abs(a.m - b.m), l, a: a.m, b: b.m }); });
-    shifts.filter(x => x.s >= 1.2).sort((x, y) => y.s - x.s).slice(0, 2).forEach(x => out.push(x.l + ' liegt in den letzten 7 Tagen bei ' + f1(x.a) + ', ' + f1(x.s) + ' ' + (x.a > x.b ? 'über' : 'unter') + ' deinem Schnitt von ' + f1(x.b) + '.'));
+    SLIDERS().forEach(([k, l]) => { const a = avgOver(last7, k), b = avgOver(info.days, k); if (a && b && a.n >= 3 && b.n >= 10) shifts.push({ s: Math.abs(nrm(k, a.m) - nrm(k, b.m)), l, k, a: a.m, b: b.m }); });
+    shifts.filter(x => x.s >= 1.2).sort((x, y) => y.s - x.s).slice(0, 2).forEach(x => out.push(x.l + ' liegt in den letzten 7 Tagen bei ' + fS(x.k, x.a) + ', ' + diffTxt(x.k, x.a - x.b) + ' ' + (x.a > x.b ? 'über' : 'unter') + ' deinem Schnitt von ' + fS(x.k, x.b) + '.'));
   }
   const hs = all('habit').map(x => ({ x, r: runs(new Set(all('hlog').filter(l => l.habit === x.id).map(l => l.date))) })).filter(o => o.r.cur >= 7).sort((a, b) => b.r.cur - a.r.cur)[0];
   if (hs) out.push('„' + hs.x.name + '“: ' + hs.r.cur + ' Tage in Folge.');
@@ -300,11 +306,11 @@ function insights(info, corr) {
   return out.slice(0, 6);
 }
 function secOverview(info, corr) {
-  const keys = [['glueck', 'Glücklich sein'], ['energie', 'Energie'], ['stress', 'Stress'], ['schlaf', 'Schlaf'], ['index', 'Wohlbefinden']];
+  const keys = [['glueck', 'Glücklich sein'], ['energie', 'Energie'], ['stress', 'Stress'], ['schlafdauer', 'Schlafdauer'], ['gesund', 'Gesundheitsgefühl'], ['index', 'Wohlbefinden']];
   const tiles = keys.map(([k, l]) => {
     const a = avgOver(info.days, k), b = avgOver(info.prev, k); let dl = '';
-    if (a && b) { const d = a.m - b.m; dl = Math.abs(d) < 0.05 ? 'unverändert zum Zeitraum davor' : (d > 0 ? '▲ +' : '▼ −') + f1(Math.abs(d)) + ' zum Zeitraum davor'; }
-    return h('div', { class: 'card stat' }, h('b', { class: 'num' }, a ? f1(a.m) : '–'), h('span', null, l + (a ? ' · ' + a.n + ' Tage' : '')), dl ? h('span', { class: 'delta' }, dl) : null);
+    if (a && b) { const d = a.m - b.m; dl = Math.abs(d) < 0.05 ? 'unverändert zum Zeitraum davor' : (d > 0 ? '▲ +' : '▼ −') + diffTxt(k, d) + ' zum Zeitraum davor'; }
+    return h('div', { class: 'card stat' }, h('b', { class: 'num' }, a ? fS(k, a.m) : '–'), h('span', null, l + (a ? ' · ' + a.n + ' Tage' : '')), dl ? h('span', { class: 'delta' }, dl) : null);
   });
   const diaryDays = info.days.filter(d => DM.has(d)).length, trainings = info.days.filter(d => WK.has(d)).length;
   const habs = all('habit'); let done = 0; info.days.forEach(d => habs.forEach(x => { if (S['l_' + x.id + '_' + d]) done++; }));
@@ -350,19 +356,23 @@ function circumplex(info) {
   });
   return h('div', null, svg, rd);
 }
+function metaChart(info, k, label, band) {
+  const mt = metaOf(k), g = getter(k), vals = info.days.map(g);
+  return lineChart({
+    dates: info.days, series: [{ vals, kind: 'dots' }, { vals, kind: 'avg' }], ymin: mt.min, ymax: mt.max, ticks: [mt.min, (mt.min + mt.max) / 2, mt.max], yfmt: v => fS(k, v).replace(/,0$/, ''), band, label: 'Verlauf ' + label,
+    read: i => { const w = vals.slice(Math.max(0, i - 6), i + 1).filter(x => x != null); return fmt(info.days[i], { weekday: 'short', day: 'numeric', month: 'short' }) + ': ' + (vals[i] != null ? fS(k, vals[i]) : 'nicht erfasst') + (w.length ? ' · Ø 7 Tage ' + fS(k, mean(w)) : ''); },
+    empty: 'Für diesen Regler gibt es im Zeitraum noch keine Werte.'
+  });
+}
 function secBefinden(info) {
   const opts = [...SLIDERS().map(([k, l]) => [k, l]), ['index', 'Wohlbefinden']];
   if (!opts.some(o => o[0] === AN.line)) AN.line = 'glueck';
-  const lbl = opts.find(o => o[0] === AN.line)[1], g = getter(AN.line), vals = info.days.map(g);
+  const lbl = opts.find(o => o[0] === AN.line)[1];
   const chips = h('div', { class: 'chips' }, opts.map(([k, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(k === AN.line), onclick: () => { AN.line = k; render(); } }, l)));
-  const chart = lineChart({
-    dates: info.days, series: [{ vals, kind: 'dots' }, { vals, kind: 'avg' }], ymin: 0, ymax: 10, ticks: [0, 5, 10], label: 'Verlauf ' + lbl,
-    read: i => { const w = vals.slice(Math.max(0, i - 6), i + 1).filter(x => x != null); return fmt(info.days[i], { weekday: 'short', day: 'numeric', month: 'short' }) + ': ' + (vals[i] != null ? f1(vals[i]) : 'nicht erfasst') + (w.length ? ' · Ø 7 Tage ' + f1(mean(w)) : ''); },
-    empty: 'Für diesen Regler gibt es im Zeitraum noch keine Werte.'
-  });
+  const chart = metaChart(info, AN.line, lbl);
   const sl = SLIDERS();
-  const hm = heat(sl.map(([k, l]) => [k, l]), WD, (k, j) => { const v = info.days.filter(d => wdIdx(d) === j).map(d => sval(d, k)).filter(x => x != null); return v.length ? mean(v) : null; },
-    { fmt: v => f1(v).replace(/,0$/, ''), color: v => [Math.round(6 + 56 * v / 10), 'var(--accent)'], title: (k, j, v) => f1(v) });
+  const hm = heat(sl.map(([k, l]) => [k, l]), WD, (k, j) => { const v = info.days.filter(d => wdIdx(d) === j).map(d => sval(d, k)).filter(x => x != null); return v.length ? { k, v: mean(v) } : null; },
+    { fmt: o => fS(o.k, o.v).replace(/,0$/, ''), color: o => [Math.round(6 + 56 * Math.max(0, Math.min(10, nrm(o.k, o.v))) / 10), 'var(--accent)'], title: (k, j, o) => fS(o.k, o.v) });
   return sec('befinden', 'Befinden', 'Verlauf, Wochenmuster und Stimmungsfeld',
     h('div', { class: 'card' }, h('h2', null, 'Verlauf'), chips, chart, note('Punkte sind einzelne Tage, die Linie ist der gleitende Durchschnitt über 7 Tage.')),
     h('div', { class: 'grid2' },
@@ -487,14 +497,48 @@ function secHabTrack(info) {
     h('h2', { style: 'margin-top:24px' }, 'Tracker'), h('div', { class: 'grid2' }, mcards));
 }
 
+/* ---------- Gesundheit ---------- */
+AN.hl = 'schlafdauer';
+function secGesundheit(info) {
+  const days = info.days, fd = days.filter(filled).length;
+  const avg = k => avgOver(days, k);
+  const aD = avg('schlafdauer'), aQ = avg('schlaf'), aB = avg('bett'), aW = avg('aufstehen'), aG = avg('gesund');
+  const bedVals = days.map(d => sval(d, 'bett')).filter(x => x != null);
+  const reg = bedVals.length >= 7 ? Math.round(sdev(bedVals)) : null;
+  const wake = (we) => { const v = days.filter(d => (wdIdx(d) >= 5) === we).map(d => sval(d, 'aufstehen')).filter(x => x != null); return v.length >= 2 ? mean(v) : null; };
+  const wkWe = wake(true), wkDay = wake(false), jet = wkWe != null && wkDay != null ? Math.round(wkWe - wkDay) : null;
+  const tile = (b, l, sub) => h('div', { class: 'card stat' }, h('b', { class: 'num' }, b), h('span', null, l), sub ? h('span', { class: 'delta' }, sub) : null);
+  const short = aD ? days.filter(d => (sval(d, 'schlafdauer') ?? 99) < 7).length : 0;
+  const tiles = h('div', { class: 'stats5' },
+    tile(aD ? fS('schlafdauer', aD.m) : '–', 'Ø Schlafdauer', aD ? aD.n + ' Nächte, davon ' + short + ' unter 7 h' : ''),
+    tile(aQ ? f1(aQ.m) : '–', 'Ø Schlafqualität', ''),
+    tile(aB ? fS('bett', aB.m) : '–', 'Ø ins Bett', aW ? 'Ø aufgestanden ' + fS('aufstehen', aW.m) : ''),
+    tile(reg != null ? '± ' + reg + ' Min' : '–', 'Regelmäßigkeit', reg != null ? 'Streuung der Bettzeit' : 'ab 7 Werten'),
+    tile(aG ? f1(aG.m) : '–', 'Ø Gesundheitsgefühl', jet != null ? 'Wochenende: ' + (jet >= 0 ? '+' : '−') + Math.abs(jet) + ' Min beim Aufstehen' : ''));
+  const opts = [['schlafdauer', 'Schlafdauer'], ['schlaf', 'Schlafqualität'], ['bett', 'Ins Bett'], ['aufstehen', 'Aufgestanden'], ['gesund', 'Gesundheitsgefühl']];
+  if (!opts.some(o => o[0] === AN.hl)) AN.hl = 'schlafdauer';
+  const lbl = opts.find(o => o[0] === AN.hl)[1];
+  const chips = h('div', { class: 'chips' }, opts.map(([k, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(k === AN.hl), onclick: () => { AN.hl = k; render(); } }, l)));
+  const chart = metaChart(info, AN.hl, lbl, AN.hl === 'schlafdauer' ? [7, 9] : null);
+  const sy = SYMPTOMS.map(([k, l]) => { let n = 0, last = null; days.forEach(d => { if (filled(d) && k in DM.get(d).acts) { n++; last = d; } }); return { label: l, value: n, last, text: n + ' Tage' + (fd ? ' (' + Math.round(n / fd * 100) + ' %)' : '') }; });
+  const syBox = fd ? h('div', null, hbars(sy, Math.max(1, ...sy.map(x => x.value))),
+    h('p', { class: 'hint' }, sy.filter(x => x.last).map(x => x.label + ': zuletzt ' + fmt(x.last, { day: 'numeric', month: 'long' })).join(' · ') || 'Im Zeitraum keine Beschwerden erfasst.')) : h('p', { class: 'empty' }, 'Noch keine Tage erfasst.');
+  return sec('gesundheit', 'Gesundheit', 'Schlaf, Gesundheitsgefühl und Beschwerden',
+    tiles,
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Verlauf'), chips, chart,
+      note(AN.hl === 'schlafdauer' ? 'Der getönte Bereich zeigt 7 bis 9 Stunden, die für Erwachsene üblicherweise empfohlen werden (Konsensempfehlung von AASM und SRS: mindestens 7 Stunden). Das ist eine Orientierung und keine Diagnose.' : 'Punkte sind einzelne Tage, die Linie ist der gleitende Durchschnitt über 7 Tage. Die Bettzeit läuft von 18:00 bis 06:00, später ist weiter oben.')),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Beschwerden im Zeitraum'), syBox,
+      note('Regelmäßigkeit: Je kleiner die Streuung der Bettzeit, desto gleichmäßiger dein Rhythmus. Der Wochenend-Unterschied beim Aufstehen ähnelt dem „Social Jetlag“. Auswertung nur zur eigenen Orientierung, kein Ersatz für ärztlichen Rat.')));
+}
+
 /* ---------- Seite ---------- */
 function viewAnalyse() {
   buildDM();
   const info = rangeInfo(), corr = computeCorr(info);
   const tabs = h('div', { class: 'tabs', style: 'margin:0' }, RANGES.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(AN.range === v), onclick: () => { AN.range = v; render(); } }, l)));
-  const jump = [['ueberblick', 'Überblick'], ['korr', 'Zusammenhänge'], ['befinden', 'Befinden'], ['aktivitaeten', 'Aktivitäten'], ['gym', 'Gym'], ['habits', 'Gewohnheiten']];
+  const jump = [['ueberblick', 'Überblick'], ['korr', 'Zusammenhänge'], ['befinden', 'Befinden'], ['gesundheit', 'Gesundheit'], ['aktivitaeten', 'Aktivitäten'], ['gym', 'Gym'], ['habits', 'Gewohnheiten']];
   return h('div', null,
     h('div', { class: 'head' }, h('div', null, h('h1', null, 'Analyse'), h('p', { class: 'sub' }, 'Auswertung deiner Tagebuch-, Gym- und Gewohnheitsdaten')), tabs),
     h('div', { class: 'jump' }, jump.map(([id, l]) => h('button', { class: 'chip', type: 'button', onclick: () => document.getElementById('an-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, l))),
-    secOverview(info, corr), secCorr(info, corr), secBefinden(info), secAktivitaeten(info), secGym(info), secHabTrack(info));
+    secOverview(info, corr), secCorr(info, corr), secBefinden(info), secGesundheit(info), secAktivitaeten(info), secGym(info), secHabTrack(info));
 }
