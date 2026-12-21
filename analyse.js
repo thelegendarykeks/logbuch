@@ -12,7 +12,8 @@ const AGROUPS = [
 ];
 const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Rumpf', 'Ganzkörper'];
 const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund', 'sex_gefuehl', 'produktiv'];
-const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.', produktiv: 'Prod.', sport: 'Sport', zocken: 'Zocken' };
+const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.', produktiv: 'Prod.', sport: 'Sport', zocken: 'Zocken', kr_musik: 'Musik', kr_schreiben: 'Schreib.', kr_malen: 'Malen', kr_dnd: 'DnD', kr_gesamt: 'Kreativ' };
+const HOURS = ['schlafdauer', 'sex_zeit', 'kr_gesamt', 'kr_musik', 'kr_schreiben', 'kr_malen', 'kr_dnd'];
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /* ---------- Statistik ---------- */
@@ -68,6 +69,7 @@ function buildDM() {
   all('diary').forEach(e => {
     const sl = Object.assign({}, e.sliders); if (e.mood && sl.glueck == null) sl.glueck = e.mood * 2;
     const acts = e.acts || {}, ds = derivedSleep(sl); if (ds != null) sl.schlafdauer = ds;
+    const kc = derivedCreative(sl); if (kc != null) sl.kr_gesamt = kc;
     DM.set(e.date, { acts, sl, fill: Object.keys(acts).length > 0 || Object.keys(sl).length > 0 });
   });
   WK = new Set(all('workout').map(w => w.date));
@@ -86,7 +88,7 @@ const wdIdx = d => (parse(d).getDay() + 6) % 7;
 const metaOf = k => k === 'index' ? { min: 0, max: 10, step: 1, def: 5, fmt: v => f1(v) } : sliderMeta(k);
 const fS = (k, v) => SLIDER_OPTS[k] ? SLIDER_OPTS[k].fmt(v) : f1(v);
 const nrm = (k, v) => { const m = metaOf(k); return (v - m.min) / (m.max - m.min) * 10; };
-function diffTxt(k, d) { const a = Math.abs(d); return (k === 'schlafdauer' || k === 'sex_zeit') ? f1(a) + ' h' : (k === 'bett' || k === 'aufstehen') ? Math.round(a) + ' Min' : f1(a); }
+function diffTxt(k, d) { const a = Math.abs(d); return HOURS.includes(k) ? f1(a) + ' h' : (k === 'bett' || k === 'aufstehen') ? Math.round(a) + ' Min' : f1(a); }
 
 function rangeInfo() {
   const t = today(); let start;
@@ -205,7 +207,7 @@ function heat(rowLabels, colLabels, get, o) {
 /* ---------- Zusammenhänge ---------- */
 function anVars() {
   const V = [];
-  SLIDERS().forEach(([k, l]) => V.push({ id: 's:' + k, k, label: ACTS.some(x => x[1] === l) ? l + ' (Regler)' : l, kind: 'num', cat: 'slider', get: d => sval(d, k) }));
+  SLIDERS().forEach(([k, l]) => V.push({ id: 's:' + k, k, label: ACTS.some(x => x[1] === l) ? l + ' (Regler)' : KR_KEYS.includes(k) ? l + ' (Zeit)' : l, kind: 'num', cat: 'slider', get: d => sval(d, k) }));
   ACTS.concat(LEGACY_ACTS).forEach(([k, l]) => V.push({ id: 'a:' + k, k, label: l, kind: 'bin', cat: 'act', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
   all('habit').forEach(x => V.push({ id: 'h:' + x.id, k: x.id, label: x.name, kind: 'bin', cat: 'habit', get: d => filled(d) ? (S['l_' + x.id + '_' + d] ? 1 : 0) : null }));
   SYMPTOMS.forEach(([k, l]) => V.push({ id: 'y:' + k, k, label: l, kind: 'bin', cat: 'symp', get: d => filled(d) ? (k in DM.get(d).acts ? 1 : 0) : null }));
@@ -306,7 +308,7 @@ function insights(info, corr) {
   return out.slice(0, 6);
 }
 function secOverview(info, corr) {
-  const keys = [['glueck', 'Glücklich sein'], ['energie', 'Energie'], ['stress', 'Stress'], ['schlafdauer', 'Schlafdauer'], ['gesund', 'Gesundheitsgefühl'], ['index', 'Wohlbefinden']];
+  const keys = [['glueck', 'Glücklich sein'], ['energie', 'Energie'], ['stress', 'Stress'], ['schlafdauer', 'Schlafdauer'], ['gesund', 'Gesundheitsgefühl'], ['kr_gesamt', 'Kreativzeit'], ['index', 'Wohlbefinden']];
   const tiles = keys.map(([k, l]) => {
     const a = avgOver(info.days, k), b = avgOver(info.prev, k); let dl = '';
     if (a && b) { const d = a.m - b.m; dl = Math.abs(d) < 0.05 ? 'unverändert zum Zeitraum davor' : (d > 0 ? '▲ +' : '▼ −') + diffTxt(k, d) + ' zum Zeitraum davor'; }
@@ -533,14 +535,51 @@ function secGesundheit(info) {
       note('Regelmäßigkeit: Je kleiner die Streuung der Bettzeit, desto gleichmäßiger dein Rhythmus. Der Wochenend-Unterschied beim Aufstehen ähnelt dem „Social Jetlag“. Auswertung nur zur eigenen Orientierung, kein Ersatz für ärztlichen Rat.')));
 }
 
+/* ---------- Kreativität ---------- */
+const KR = [['kr_musik', 'Musik', 'var(--c1)'], ['kr_schreiben', 'Schreiben', 'var(--c2)'], ['kr_malen', 'Malen', 'var(--c3)'], ['kr_dnd', 'DnD', 'var(--c4)']];
+function secKreativ(info) {
+  const days = info.days, tot = days.map(d => sval(d, 'kr_gesamt')), have = tot.filter(x => x != null);
+  if (!have.length) return sec('kreativ', 'Kreativität', 'Musik, Schreiben, Malen und DnD', h('p', { class: 'empty' }, 'Sobald du im Tagebuch Kreativzeit einträgst, erscheint hier die Auswertung.'));
+  const sum = have.reduce((a, b) => a + b, 0), activeDays = have.filter(x => x > 0).length;
+  const set = new Set(); DM.forEach((e, d) => { if ((e.sl.kr_gesamt || 0) > 0) set.add(d); });
+  const r = runs(set);
+  const per = KR.map(([k, l, c]) => ({ k, l, c, v: days.reduce((a, d) => a + (sval(d, k) || 0), 0) })).sort((a, b) => b.v - a.v);
+  const tile = (b, l, sub) => h('div', { class: 'card stat' }, h('b', { class: 'num' }, b), h('span', null, l), sub ? h('span', { class: 'delta' }, sub) : null);
+  const tiles = h('div', { class: 'stats5' },
+    tile(f1(sum) + ' h', 'Kreativzeit im Zeitraum', 'Ø ' + f1(mean(have)) + ' h an erfassten Tagen'),
+    tile(activeDays + ' / ' + have.length, 'Tage mit Kreativzeit', Math.round(activeDays / have.length * 100) + ' % der erfassten Tage'),
+    tile(String(r.cur), 'Tage in Folge', 'Rekord ' + r.best),
+    tile(per[0].v > 0 ? per[0].l : '–', 'Meiste Zeit', per[0].v > 0 ? f1(per[0].v) + ' h' : ''));
+  const weeks = weeksOf(info);
+  const series = KR.map(([k, l, c]) => ({ name: l, color: c, vals: weeks.map(w => { let s = 0; for (let i = 0; i < 7; i++) { const d = addDays(w, i); if (d >= info.start && d <= info.end) s += sval(d, k) || 0; } return s; }) }));
+  const stack = stackChart({ labels: weeks.map(wkLabel), series, label: 'Kreativzeit pro Woche', yfmt: v => f1(v).replace(/,0$/, '') + ' h',
+    read: i => 'Woche ab ' + fmt(weeks[i], { day: 'numeric', month: 'long' }) + ': ' + (series.filter(s => s.vals[i] > 0).map(s => s.name + ' ' + f1(s.vals[i]) + ' h').join(' · ') || 'keine Kreativzeit') });
+  const outs = [['glueck', 'Glücklich sein'], ['energie', 'Energie'], ['stress', 'Stress'], ['sinn', 'Sinn'], ['erfolg', 'Erfolgsgefühl'], ['index', 'Wohlbefinden']];
+  const yes = days.filter(d => (sval(d, 'kr_gesamt') || 0) > 0), no = days.filter(d => sval(d, 'kr_gesamt') === 0 || (sval(d, 'kr_gesamt') == null && filled(d)));
+  const rows = outs.map(([k, l]) => {
+    const a = avgOver(yes, k), b = avgOver(no, k), ok = a && b && a.n >= 3 && b.n >= 3;
+    return h('tr', null, h('td', null, l), h('td', null, ok ? f1(a.m) : '–'), h('td', null, ok ? f1(b.m) : '–'), h('td', null, ok ? (a.m - b.m >= 0 ? '+' : '−') + f1(Math.abs(a.m - b.m)) : '–'));
+  });
+  return sec('kreativ', 'Kreativität', 'Musik, Schreiben, Malen und DnD',
+    tiles,
+    h('div', { class: 'grid2' },
+      h('div', { class: 'card' }, h('h2', null, 'Verteilung im Zeitraum'), hbars(per.map(p => ({ label: p.l, value: p.v, color: p.c, text: f1(p.v) + ' h' + (sum ? ' · ' + Math.round(p.v / sum * 100) + ' %' : '') })), Math.max(0.5, per[0].v))),
+      h('div', { class: 'card' }, h('h2', null, 'Kreative und andere Tage'),
+        h('div', { class: 'scroll' }, h('table', { class: 'cmp' }, h('thead', null, h('tr', null, h('th', null, 'Ø Wert'), h('th', null, 'mit Kreativzeit'), h('th', null, 'ohne'), h('th', null, 'Unterschied'))), h('tbody', null, rows))),
+        h('p', { class: 'hint' }, yes.length + ' Tage mit, ' + no.length + ' Tage ohne Kreativzeit. Aussagen dazu erst ab 3 Tagen je Seite. Prüfung auf Zusammenhänge steht unter „Zusammenhänge“.'))),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Kreativzeit pro Woche'), stack, legend(KR.map(k => [k[1], k[2]]))),
+    h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Verlauf pro Tag'), metaChart(info, 'kr_gesamt', 'Kreativzeit gesamt'),
+      note('Die Kreativzeit kommt aus den vier Reglern Musik, Schreiben, Malen und DnD. Das Icon „Kreativ“ bei den Aktivitäten ist davon getrennt und fließt hier nicht ein.')));
+}
+
 /* ---------- Seite ---------- */
 function viewAnalyse() {
   buildDM();
   const info = rangeInfo(), corr = computeCorr(info);
   const tabs = h('div', { class: 'tabs', style: 'margin:0' }, RANGES.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(AN.range === v), onclick: () => { AN.range = v; render(); } }, l)));
-  const jump = [['ueberblick', 'Überblick'], ['korr', 'Zusammenhänge'], ['befinden', 'Befinden'], ['gesundheit', 'Gesundheit'], ['aktivitaeten', 'Aktivitäten'], ['gym', 'Training'], ['habits', 'Gewohnheiten']];
+  const jump = [['ueberblick', 'Überblick'], ['korr', 'Zusammenhänge'], ['befinden', 'Befinden'], ['gesundheit', 'Gesundheit'], ['kreativ', 'Kreativität'], ['aktivitaeten', 'Aktivitäten'], ['gym', 'Training'], ['habits', 'Gewohnheiten']];
   return h('div', null,
     h('div', { class: 'head' }, h('div', null, h('h1', null, 'Analyse'), h('p', { class: 'sub' }, 'Auswertung deiner Tagebuch-, Trainings- und Gewohnheitsdaten')), tabs),
     h('div', { class: 'jump' }, jump.map(([id, l]) => h('button', { class: 'chip', type: 'button', onclick: () => document.getElementById('an-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, l))),
-    secOverview(info, corr), secCorr(info, corr), secBefinden(info), secGesundheit(info), secAktivitaeten(info), secGym(info), secHabTrack(info));
+    secOverview(info, corr), secCorr(info, corr), secBefinden(info), secGesundheit(info), secKreativ(info), secAktivitaeten(info), secGym(info), secHabTrack(info));
 }

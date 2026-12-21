@@ -185,6 +185,10 @@ svg.chart{width:100%;height:auto;display:block;touch-action:pan-y}
 .prpt{fill:var(--accent);stroke:var(--surface);stroke-width:2}
 .mk{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
 .avgm{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round}
+.cmp{width:100%;border-collapse:collapse;font-size:14px}
+.cmp th{font-weight:500;color:var(--muted);text-align:right;padding:6px 8px;font-size:12.5px}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp td{padding:9px 8px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 .band{fill:var(--accent-soft);opacity:.7}
 .readout{min-height:24px;margin-top:8px;font-size:14px}
 .note,.hint{font-size:13px;color:var(--muted);margin:12px 0 0}
@@ -626,6 +630,11 @@ const hFmt = v => String(Math.round(v * 10) / 10).replace('.', ',') + ' h';
 const SLIDER_OPTS = {
   schlafdauer: { min: 0, max: 12, step: 0.5, def: 7.5, fmt: v => hFmt(v) },
   sex_zeit: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
+  kr_musik: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
+  kr_schreiben: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
+  kr_malen: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
+  kr_dnd: { min: 0, max: 6, step: 0.5, def: 1, fmt: v => hFmt(v) },
+  kr_gesamt: { min: 0, max: 12, step: 0.5, def: 1, fmt: v => hFmt(v) },
   bett: { min: 0, max: 720, step: 15, def: 300, fmt: v => clockFmt(1080 + v) },
   aufstehen: { min: 180, max: 720, step: 15, def: 420, fmt: v => clockFmt(v) }
 };
@@ -635,6 +644,9 @@ function derivedSleep(sl) {
   const m = ((sl.aufstehen - (1080 + sl.bett) % 1440) + 1440) % 1440;
   return m > 0 && m <= 960 ? m / 60 : null;
 }
+const KR_KEYS = ['kr_musik', 'kr_schreiben', 'kr_malen', 'kr_dnd'];
+/* Gesamte Kreativzeit in Stunden aus den Einzelreglern, sonst null. */
+function derivedCreative(sl) { const v = KR_KEYS.map(k => sl[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; }
 const sliderMeta = k => SLIDER_OPTS[k] || { min: 0, max: 10, step: 1, def: 5, fmt: v => String(Math.round(v * 10) / 10).replace('.', ',') };
 /* [Schlüssel, Name, links, rechts]; Gruppe: [Name, Regler, Karte] */
 const SLIDER_GROUPS = [
@@ -644,6 +656,7 @@ const SLIDER_GROUPS = [
   ['Gefühl', [['glueck', 'Glücklich sein', 'unglücklich', 'sehr glücklich'], ['ruhe', 'Innere Ruhe', 'unruhig', 'sehr ruhig'], ['stress', 'Stress', 'entspannt', 'sehr gestresst']], 'befinden'],
   ['Sinn', [['sinn', 'Sinn', 'sinnlos', 'sehr sinnvoll'], ['erfolg', 'Erfolgsgefühl', 'keins', 'stark']], 'befinden'],
   ['Alltag', [['produktiv', 'Produktiv', 'gar nicht', 'sehr produktiv'], ['lernen', 'Lernen', 'nichts', 'intensiv'], ['sport', 'Sport', 'nichts', 'sehr viel'], ['zocken', 'Zocken', 'nichts', 'sehr viel'], ['short', 'Short Content', 'nichts', 'sehr viel'], ['long', 'Long Content', 'nichts', 'sehr viel']], 'befinden'],
+  ['Kreativzeit', [['kr_musik', 'Musik', '0 h', '6 h'], ['kr_schreiben', 'Schreiben', '0 h', '6 h'], ['kr_malen', 'Malen', '0 h', '6 h'], ['kr_dnd', 'DnD', '0 h', '6 h'], ['kr_gesamt', 'Kreativzeit gesamt', '0 h', '12 h', { derived: true }]], 'kreativitaet'],
   ['Zeit und Gefühl', [['sex_zeit', 'Zeit für Sexualität', '0 h', '6 h'], ['sex_gefuehl', 'Wie es mir damit geht', 'schlecht', 'sehr gut']], 'sexualitaet']
 ];
 const DURS = [15, 30, 60, 90, 120, 180, 240, 360, 480];
@@ -726,9 +739,11 @@ function viewTagebuch() {
     return row;
   }
   /* Schlafdauer wird berechnet */
-  const sleepInfo = h('p', { class: 'hint num' });
+  const sleepInfo = h('p', { class: 'hint num' }), crInfo = h('p', { class: 'hint num' });
   function hintSync() {
     const d = derivedSleep(cur.sliders), m = d != null ? Math.round(d * 60) : 0;
+    const c = derivedCreative(cur.sliders);
+    crInfo.textContent = c != null ? 'Kreativzeit gesamt: ' + hFmt(c) + ', berechnet aus den vier Reglern.' : 'Die Gesamtzeit wird aus den vier Reglern berechnet.';
     sleepInfo.textContent = d != null ? 'Schlafdauer: ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min, berechnet aus Bett- und Aufstehzeit.' : 'Die Schlafdauer wird aus Bett- und Aufstehzeit berechnet.';
   }
   /* alte „Arbeit“-Einträge zuordnen */
@@ -753,14 +768,18 @@ function viewTagebuch() {
           h('h2', null, 'Gesundheit'),
           SLIDER_GROUPS.filter(g => g[2] === 'gesundheit').map(([g, list]) => [h('div', { class: 'grp' }, g), list.filter(x => !x[4]).map(slider), g.startsWith('Schlaf') ? sleepInfo : null]),
           h('div', { class: 'grp' }, 'Beschwerden heute'),
-          h('div', { class: 'acts' }, symTiles.map(t => t.el)))),
+          h('div', { class: 'acts' }, symTiles.map(t => t.el))),
+        h('section', { class: 'card' },
+          h('h2', null, 'Sexualität'),
+          SLIDER_GROUPS.filter(g => g[2] === 'sexualitaet').map(([g, list]) => list.map(slider)))),
       h('div', { class: 'dcol' },
         h('section', { class: 'card' },
           h('h2', null, 'Befinden'),
           SLIDER_GROUPS.filter(g => g[2] === 'befinden').map(([g, list]) => [h('div', { class: 'grp' }, g), list.map(slider)])),
         h('section', { class: 'card' },
-          h('h2', null, 'Sexualität'),
-          SLIDER_GROUPS.filter(g => g[2] === 'sexualitaet').map(([g, list]) => list.map(slider))))),
+          h('h2', null, 'Kreativität'),
+          SLIDER_GROUPS.filter(g => g[2] === 'kreativitaet').map(([g, list]) => [list.filter(x => !x[4]).map(slider), crInfo])))),
+
     h('section', { class: 'card' },
       h('label', { class: 'l', for: 'd-text' }, 'Eintrag'),
       h('textarea', { id: 'd-text', rows: '10', placeholder: 'Was ist heute passiert? Was beschäftigt dich?', value: cur.text, oninput: e => { cur.text = e.target.value; queue(); } }),
