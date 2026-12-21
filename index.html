@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Logbuch</title>
-<meta name="claude:search" content="Persönliches Logbuch auf Deutsch: Training mit Vorlagen, Sätzen und Gewichten, Tagebuch mit Stimmung, Gewohnheiten mit Serien und frei definierbare Tracker wie Gewicht oder Schlaf. Schlankes, ruhiges Design für Tablets, Daten lokal und optional synchronisiert. Ähnlich einer Habit-Tracker- und Journal-App.">
+<meta name="claude:search" content="Persönliches Logbuch auf Deutsch: Training mit Vorlagen, Sätzen und Gewichten, Tagebuch mit Stimmung, frei definierbare Tracker wie Gewicht oder Schlaf. Schlankes, ruhiges Design für Tablets, Daten lokal und optional synchronisiert. Ähnlich einer Journal-App.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
@@ -78,11 +78,6 @@ input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;b
 textarea{resize:vertical;line-height:1.55}
 label.l{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 
-.check{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;background:none;border:0;padding:0;text-align:left}
-.check .box{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
-.check[aria-pressed="true"] .box{background:var(--accent);border-color:var(--accent)}
-.check[aria-pressed="true"] .box::after{content:"";width:6px;height:11px;border:solid var(--accent-ink);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.check[aria-pressed="true"] .t{color:var(--muted)}
 
 .list{display:flex;flex-direction:column}
 .item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:56px}
@@ -98,13 +93,6 @@ button.item:hover .t{color:var(--accent)}
 .moods button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .saved{font-size:13px;color:var(--muted);min-height:20px}
 
-.strip{display:flex;gap:6px}
-.day{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:44px;min-height:56px;padding:6px 0;border-radius:8px;color:var(--muted);font-size:12px}
-.day .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
-.day.on .dot{background:var(--accent);border-color:var(--accent)}
-.day.today{color:var(--ink);font-weight:600}
-.day.today .dot{border-color:var(--muted)}
-.day.on.today .dot{border-color:var(--accent)}
 
 .ex{border-top:1px solid var(--line);padding:16px 0}
 .ex:first-of-type{border-top:0;padding-top:0}
@@ -215,23 +203,19 @@ svg.chart{width:100%;height:auto;display:block;touch-action:pan-y}
 .mini .hb{grid-template-columns:34px 1fr auto}
 .miniscatter{width:100%;height:auto;display:block}
 @media (max-width:560px){.corr{grid-template-columns:minmax(0,1fr)}}
-svg.cal{width:100%;max-width:300px;height:auto;display:block}
-.cal rect.on{fill:var(--accent)}
-.cal rect.off{fill:var(--line)}
 .ins{margin:0;padding-left:18px}
 .ins li{margin:6px 0}
 .bar{display:none}
 @media (max-width:800px){
   .app{display:block}
   .side{display:none}
-  .bar{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
+  .bar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
   .bar button{border:0;background:none;min-height:48px;font-size:11px;font-weight:500;color:var(--muted);border-radius:8px;padding:0 2px}
   .bar button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
   main{padding-bottom:96px}
   .stats{gap:8px}
 }
-@media (prefers-reduced-motion:no-preference){ .btn,.check .box,.day .dot{transition:background .15s,border-color .15s} }
-</style>
+@media (prefers-reduced-motion:no-preference){ .btn,</style>
 </head>
 <body>
 <div class="app">
@@ -355,7 +339,7 @@ const all = k => Object.values(S).filter(x => x && x.kind === k);
 const byDate = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
 
 /* ---------- Navigation ---------- */
-const TABS = [['heute', 'Heute'], ['training', 'Training'], ['tagebuch', 'Tagebuch'], ['gewohnheiten', 'Gewohnheiten'], ['tracker', 'Tracker'], ['analyse', 'Analyse'], ['daten', 'Daten']];
+const TABS = [['heute', 'Heute'], ['training', 'Training'], ['tagebuch', 'Tagebuch'], ['tracker', 'Tracker'], ['analyse', 'Analyse'], ['daten', 'Daten']];
 /* Alte Adressen (#gym) führen zum Tab „Training“. */
 const TAB_ALIAS = { gym: 'training' };
 const tabFromHash = () => { const n = location.hash.slice(1); return TAB_ALIAS[n] || n; };
@@ -369,31 +353,21 @@ addEventListener('hashchange', () => {
   if (n !== tab && TABS.some(t => t[0] === n)) { tab = n; try { history.replaceState(null, '', '#' + n); } catch {} render(); }
 });
 function renderNav() {
-  const mk = () => TABS.map(([k, l]) => h('button', { type: 'button', 'aria-current': k === tab ? 'page' : null, onclick: () => go(k) }, k === 'gewohnheiten' && matchMedia('(max-width:800px)').matches ? 'Habits' : l));
+  const mk = () => TABS.map(([k, l]) => h('button', { type: 'button', 'aria-current': k === tab ? 'page' : null, onclick: () => go(k) }, l));
   $('#nav').replaceChildren(...mk());
   $('#bar').replaceChildren(...mk());
 }
 
 /* ---------- Heute ---------- */
-function habitsList() { return all('habit').sort((a, b) => a.created - b.created); }
-function streak(hid) {
-  let d = today(); if (!S['l_' + hid + '_' + d]) d = addDays(d, -1);
-  let n = 0; while (S['l_' + hid + '_' + d]) { n++; d = addDays(d, -1); } return n;
-}
-function toggleHabit(hid, d) {
-  const id = 'l_' + hid + '_' + d;
-  if (S[id]) del(id); else put({ id, kind: 'hlog', habit: hid, date: d });
-}
 function volume(w) { let v = 0; (w.exercises || []).forEach(e => (e.sets || []).forEach(s => { v += (s.kg || 0) * (s.reps || 0); })); return v; }
 
 function viewHeute() {
   const t = today(), wk = mondayOf(t);
-  const habits = habitsList(), workouts = all('workout').sort(byDate), diary = all('diary'), metrics = all('metric');
+  const workouts = all('workout').sort(byDate), diary = all('diary'), metrics = all('metric');
   const week = workouts.filter(w => w.date >= wk && w.date <= t).length;
-  let done7 = 0; for (let i = 0; i < 7; i++) habits.forEach(x => { if (S['l_' + x.id + '_' + addDays(t, -i)]) done7++; });
-  const quote = habits.length ? Math.round(done7 / (habits.length * 7) * 100) + ' %' : '–';
+  const g7 = diary.filter(e => e.date >= addDays(t, -6) && e.date <= t && e.sliders && e.sliders.glueck != null).map(e => e.sliders.glueck);
+  const quote = g7.length ? nf.format(g7.reduce((x, y) => x + y, 0) / g7.length) : '–';
   const d7 = diary.filter(e => e.date >= addDays(t, -6) && e.date <= t).length;
-  const doneToday = habits.filter(x => S['l_' + x.id + '_' + t]).length;
   const te = S['d_' + t], lw = workouts[0];
 
   return h('div', null,
@@ -402,14 +376,9 @@ function viewHeute() {
       h('p', { class: 'sub' }, fmt(t, { year: 'numeric' }) + ' · Woche ab ' + fmt(wk, { day: 'numeric', month: 'long' })))),
     h('div', { class: 'stats' },
       h('div', { class: 'card stat' }, h('b', { class: 'num' }, String(week)), h('span', null, 'Trainings diese Woche')),
-      h('div', { class: 'card stat' }, h('b', { class: 'num' }, quote), h('span', null, 'Gewohnheiten, 7 Tage')),
+      h('div', { class: 'card stat' }, h('b', { class: 'num' }, quote), h('span', null, 'Ø Glücklich sein, 7 Tage')),
       h('div', { class: 'card stat' }, h('b', { class: 'num' }, d7 + ' / 7'), h('span', null, 'Tagebuch, 7 Tage'))),
     h('div', { class: 'grid' },
-      h('section', { class: 'card' },
-        h('h2', null, 'Gewohnheiten heute' + (habits.length ? ' · ' + doneToday + ' von ' + habits.length : '')),
-        habits.length
-          ? h('div', { class: 'stack', style: 'gap:0' }, habits.map(x => h('button', { class: 'check', type: 'button', 'aria-pressed': String(!!S['l_' + x.id + '_' + t]), onclick: () => { toggleHabit(x.id, t); render(); } }, h('span', { class: 'box' }), h('span', { class: 't' }, x.name))))
-          : [h('p', { class: 'empty' }, 'Noch keine Gewohnheiten angelegt.'), h('button', { class: 'btn sm', type: 'button', onclick: () => go('gewohnheiten') }, 'Gewohnheit anlegen')]),
       h('section', { class: 'card' },
         h('h2', null, 'Tagebuch'),
         te
@@ -593,6 +562,7 @@ const ICONS = {
   kardio: ['M2 12h5l2-6 4 12 2-6h7'],
   spiel: [{ cx: 12, cy: 12, r: 9 }, 'M3 12h18', 'M12 3c3 3 3 15 0 18', 'M12 3c-3 3-3 15 0 18'],
   dehnen: [{ cx: 12, cy: 4.5, r: 2 }, 'M12 7v6l-4 7', 'M12 13l4 7', 'M4 9l8 1.5L20 9'],
+  urlaub: ['M5 8h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z', 'M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2', 'M9 12v6', 'M15 12v6'],
   draussen: ['M3 20l6-10 4 6 3-4 5 8z', { cx: 17, cy: 6, r: 2 }],
   meditation: [{ cx: 12, cy: 5, r: 2 }, 'M12 8v4', 'M7 11l5 2 5-2', 'M4 19c1-3 4-4.5 8-4.5s7 1.5 8 4.5z'],
   zocken: ['M7 7h10a5 5 0 0 1 5 5v3a3 3 0 0 1-5.2 2L15 15H9l-1.8 2A3 3 0 0 1 2 15v-3a5 5 0 0 1 5-5z', 'M7 10v3', 'M5.5 11.5h3', 'M16 11.5h.01', 'M18 13h.01'],
@@ -621,7 +591,7 @@ function icon(k) {
 }
 const ACTS = [['homeoffice', 'Arbeit (Homeoffice)'], ['office', 'Arbeit (Office)'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it', 'Weiterbildung IT'], ['kreativ', 'Kreativ'], ['lesen', 'Lesen'],
   ['beziehung', 'Beziehung'], ['freunde', 'Freunde'], ['kraft', 'Krafttraining'], ['kardio', 'Kardio'], ['spiel', 'Sportspiel'], ['dehnen', 'Dehnen'],
-  ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['gedanken', 'Tiefgründige Gedanken'], ['gespraeche', 'Tiefgründige Gespräche'], ['zocken', 'Zocken'], ['haushalt', 'Haushalt']];
+  ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['gedanken', 'Tiefgründige Gedanken'], ['gespraeche', 'Tiefgründige Gespräche'], ['zocken', 'Zocken'], ['haushalt', 'Haushalt'], ['urlaub', 'Urlaub']];
 const LEGACY_ACTS = [['arbeit', 'Arbeit (alt)']];
 const SYMPTOMS = [['kopf', 'Kopfschmerzen'], ['muskel', 'Muskelkater'], ['hals', 'Halsschmerzen'], ['rueken', 'Rückenschmerzen'], ['nacken', 'Nackenverspannung'], ['gelenk', 'Gelenkschmerzen'], ['bauch', 'Bauchschmerzen'], ['uebel', 'Übelkeit'], ['schnupfen', 'Schnupfen'], ['husten', 'Husten'], ['fieber', 'Fieber'], ['allergie', 'Allergie'], ['schwindel', 'Schwindel']];
 const clockFmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
@@ -796,25 +766,6 @@ function viewTagebuch() {
   return view;
 }
 
-/* ---------- Gewohnheiten ---------- */
-function viewGewohnheiten() {
-  const t = today(), habits = habitsList(), days = [6, 5, 4, 3, 2, 1, 0].map(i => addDays(t, -i));
-  const input = h('input', { type: 'text', id: 'h-new', placeholder: 'Neue Gewohnheit, z. B. 2 Liter Wasser', 'aria-label': 'Name der neuen Gewohnheit' });
-  const add = () => { const n = input.value.trim(); if (!n) return; put({ id: 'h_' + rid(), kind: 'habit', name: n, created: Date.now() }); render(); setTimeout(() => $('#h-new')?.focus(), 0); };
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
-  return h('div', null,
-    h('div', { class: 'head' }, h('div', null, h('h1', null, 'Gewohnheiten'), h('p', { class: 'sub' }, 'Tippe auf einen Tag, um ihn abzuhaken. Die letzten 7 Tage.'))),
-    h('div', { class: 'row', style: 'margin-bottom:16px' }, h('div', { class: 'grow' }, input), h('button', { class: 'btn primary', type: 'button', onclick: add }, 'Hinzufügen')),
-    habits.length
-      ? h('div', { class: 'stack' }, habits.map(x => { const s = streak(x.id); return h('div', { class: 'card' },
-        h('div', { class: 'cardhead' },
-          h('div', null, h('div', { style: 'font-weight:600' }, x.name), h('div', { class: 'muted small' }, s ? 'Serie: ' + s + (s === 1 ? ' Tag' : ' Tage') : 'Keine laufende Serie')),
-          confirmBtn('Entfernen', 'btn ghost sm', () => { all('hlog').filter(l => l.habit === x.id).forEach(l => del(l.id)); del(x.id); render(); })),
-        h('div', { class: 'strip' }, days.map(d => { const on = !!S['l_' + x.id + '_' + d];
-          return h('button', { class: 'day' + (on ? ' on' : '') + (d === t ? ' today' : ''), type: 'button', 'aria-pressed': String(on), 'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }), onclick: () => { toggleHabit(x.id, d); render(); } },
-            h('span', null, fmt(d, { weekday: 'short' }).replace('.', '')), h('span', { class: 'dot' })); }))); }))
-      : h('p', { class: 'empty' }, 'Noch keine Gewohnheiten. Lege oben die erste an.'));
-}
 
 /* ---------- Tracker ---------- */
 function metricVals(m) { return all('mval').filter(v => v.metric === m.id).sort((a, b) => a.date.localeCompare(b.date)); }
@@ -873,7 +824,7 @@ function viewDaten() {
 }
 
 /* ---------- Rendering ---------- */
-const VIEWS = { heute: viewHeute, training: viewGym, tagebuch: viewTagebuch, gewohnheiten: viewGewohnheiten, tracker: viewTracker, analyse: viewAnalyse, daten: viewDaten };
+const VIEWS = { heute: viewHeute, training: viewGym, tagebuch: viewTagebuch, tracker: viewTracker, analyse: viewAnalyse, daten: viewDaten };
 let needs = false;
 function render() {
   if (diaryFlush) diaryFlush();
