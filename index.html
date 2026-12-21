@@ -113,6 +113,8 @@ textarea.io{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:160p
 
 
 .acts{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.grp{margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.grp:first-of-type{margin-top:4px}
 .tile{display:flex;flex-direction:column;gap:2px;min-width:0}
 .act{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 3px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:84px;color:var(--muted);font-size:12.5px;hyphens:auto;overflow-wrap:anywhere;font-weight:500;text-align:center;line-height:1.2}
 .act svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -590,9 +592,14 @@ function icon(k) {
   ICONS[k].forEach(d => svg.append(typeof d === 'string' ? sv('path', { d }) : sv('circle', d)));
   return svg;
 }
-const ACTS = [['homeoffice', 'Arbeit (Homeoffice)'], ['office', 'Arbeit (Office)'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it', 'Weiterbildung IT'], ['kreativ', 'Kreativ'], ['lesen', 'Lesen'],
-  ['beziehung', 'Beziehung'], ['freunde', 'Freunde'], ['kraft', 'Krafttraining'], ['kardio', 'Kardio'], ['spiel', 'Sportspiel'], ['dehnen', 'Dehnen'],
-  ['draussen', 'Draußen'], ['meditation', 'Meditation'], ['gedanken', 'Tiefgründige Gedanken'], ['gespraeche', 'Tiefgründige Gespräche'], ['zocken_komp', 'Zocken (kompetitiv)'], ['zocken_ent', 'Zocken (entspannt)'], ['haushalt', 'Haushalt'], ['urlaub', 'Urlaub']];
+const ACT_GROUPS = [
+  ['Arbeit & Lernen', [['homeoffice', 'Arbeit (Homeoffice)'], ['office', 'Arbeit (Office)'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it', 'Weiterbildung IT']]],
+  ['Sport & Bewegung', [['kraft', 'Krafttraining'], ['kardio', 'Kardio'], ['spiel', 'Sportspiel'], ['dehnen', 'Dehnen'], ['draussen', 'Draußen']]],
+  ['Soziales', [['beziehung', 'Beziehung'], ['freunde', 'Freunde'], ['gespraeche', 'Tiefgründige Gespräche']]],
+  ['Kopf & Kreativität', [['kreativ', 'Kreativ'], ['lesen', 'Lesen'], ['gedanken', 'Tiefgründige Gedanken'], ['meditation', 'Meditation']]],
+  ['Freizeit & Alltag', [['zocken_komp', 'Zocken (kompetitiv)'], ['zocken_ent', 'Zocken (entspannt)'], ['urlaub', 'Urlaub'], ['haushalt', 'Haushalt']]]
+];
+const ACTS = ACT_GROUPS.flatMap(g => g[1]);
 const LEGACY_ACTS = [['arbeit', 'Arbeit (alt)'], ['zocken', 'Zocken (alt)']];
 const SYMPTOMS = [['kopf', 'Kopfschmerzen'], ['muskel', 'Muskelkater'], ['hals', 'Halsschmerzen'], ['rueken', 'Rückenschmerzen'], ['nacken', 'Nackenverspannung'], ['gelenk', 'Gelenkschmerzen'], ['bauch', 'Bauchschmerzen'], ['uebel', 'Übelkeit'], ['schnupfen', 'Schnupfen'], ['husten', 'Husten'], ['fieber', 'Fieber'], ['allergie', 'Allergie'], ['schwindel', 'Schwindel']];
 const clockFmt = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
@@ -736,7 +743,7 @@ function viewTagebuch() {
       h('div', { class: 'dcol' },
         h('section', { class: 'card' },
           h('div', { class: 'cardhead', style: 'margin-bottom:12px' }, h('h2', { style: 'margin:0' }, 'Aktivitäten'), h('span', { class: 'muted small' }, count)),
-          h('div', { class: 'acts' }, tiles.map(t => t.el)), panel, gymHint, legacyHint, legacyHint2),
+          ...ACT_GROUPS.flatMap(([gt, items]) => [h('h3', { class: 'grp' }, gt), h('div', { class: 'acts' }, items.map(([k]) => tiles.find(t => t.k === k).el))]), panel, gymHint, legacyHint, legacyHint2),
         h('section', { class: 'card' },
           h('h2', null, 'Gesundheit'),
           SLIDER_GROUPS.filter(g => g[2] === 'gesundheit').map(([g, list]) => [h('div', { class: 'grp' }, g), list.filter(x => !x[4]).map(slider), g.startsWith('Schlaf') ? sleepInfo : null]),
