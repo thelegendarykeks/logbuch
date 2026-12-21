@@ -47,7 +47,7 @@ function buildDemoData() {
       sl.lernen_h = r5(cl((work ? 1.5 : 0.5) + nz(), 0, 10));
       sl.sport_h = lifting ? r5(1 + rnd()) : 0;
       sl.short_h = r5(rnd() * 2); sl.long_h = r5(rnd() * 2.5);
-      sl.kr_musik = music; sl.kr_schreiben = rnd() < 0.15 ? 1 : 0; sl.kr_malen = rnd() < 0.1 ? 1.5 : 0; sl.kr_dnd = wd === 5 && rnd() < 0.5 ? 3 : 0;
+      sl.kr_musik = music; sl.kr_schreiben = rnd() < 0.15 ? 1 : 0; sl.kr_malen = rnd() < 0.1 ? 1.5 : 0; sl.kr_dnd = wd === 5 && rnd() < 0.5 ? 3 : 0; sl.kr_prog = rnd() < 0.3 ? r5(1 + rnd() * 3) : 0;
       sl.sex_zeit = rnd() < 0.2 ? r5(0.5 + rnd() * 1.5) : 0; if (sl.sex_zeit > 0) sl.sex_gefuehl = cl(r1(7 + nz()), 0, 10);
       Object.keys(sl).forEach(k => { if (!['bett', 'aufstehen', 'glueck', 'energie', 'stress', 'sinn'].includes(k) && rnd() < 0.06) delete sl[k]; });
       if (work) acts[rnd() < 0.6 ? 'homeoffice' : 'office'] = 480;

@@ -12,8 +12,8 @@ const AGROUPS = [
 ];
 const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Rumpf', 'Ganzkörper'];
 const OUTCOMES = ['schlaf', 'energie', 'glueck', 'ruhe', 'stress', 'sinn', 'erfolg', 'gesund', 'sex_gefuehl', 'produktiv_h'];
-const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', produktiv_h: 'Prod.', lernen_h: 'Lernen', sport_h: 'Sport', zocken_h: 'Zocken', short_h: 'Short', long_h: 'Long', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.', produktiv: 'Prod.', sport: 'Sport', zocken: 'Zocken', kr_musik: 'Musik', kr_schreiben: 'Schreib.', kr_malen: 'Malen', kr_dnd: 'DnD', kr_gesamt: 'Kreativ' };
-const HOURS = ['produktiv_h', 'lernen_h', 'sport_h', 'zocken_h', 'short_h', 'long_h', 'schlafdauer', 'sex_zeit', 'kr_gesamt', 'kr_musik', 'kr_schreiben', 'kr_malen', 'kr_dnd'];
+const ABBR = { schlaf: 'Schlaf', energie: 'Energ.', essen: 'Essen', glueck: 'Glück', ruhe: 'Ruhe', stress: 'Stress', sinn: 'Sinn', erfolg: 'Erfolg', short: 'Short', long: 'Long', lernen: 'Lernen', produktiv_h: 'Prod.', lernen_h: 'Lernen', sport_h: 'Sport', zocken_h: 'Zocken', short_h: 'Short', long_h: 'Long', schlafdauer: 'Dauer', bett: 'Bett', aufstehen: 'Aufst.', gesund: 'Gesund.', sex_zeit: 'Sex-Zeit', sex_gefuehl: 'Sex-Gef.', produktiv: 'Prod.', sport: 'Sport', zocken: 'Zocken', kr_musik: 'Musik', kr_schreiben: 'Schreib.', kr_malen: 'Malen', kr_dnd: 'DnD', kr_prog: 'Progr.', kr_gesamt: 'Kreativ' };
+const HOURS = ['produktiv_h', 'lernen_h', 'sport_h', 'zocken_h', 'short_h', 'long_h', 'schlafdauer', 'sex_zeit', 'kr_gesamt', 'kr_musik', 'kr_schreiben', 'kr_malen', 'kr_dnd', 'kr_prog'];
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /* ---------- Statistik ---------- */
@@ -590,7 +590,7 @@ function secGesundheit(info) {
   const reg = bedVals.length >= 7 ? Math.round(sdev(bedVals)) : null;
   const wake = (we) => { const v = days.filter(d => (wdIdx(d) >= 5) === we).map(d => sval(d, 'aufstehen')).filter(x => x != null); return v.length >= 2 ? mean(v) : null; };
   const wkWe = wake(true), wkDay = wake(false), jet = wkWe != null && wkDay != null ? Math.round(wkWe - wkDay) : null;
-  const tile = (b, l, sub) => h('div', { class: 'card stat' }, h('b', { class: 'num' }, b), h('span', null, l), sub ? h('span', { class: 'delta' }, sub) : null);
+  const tile = (b, l, sub) => h('div', { class: 'card stat' }, h('b', { class: 'num', style: String(b).length > 9 ? 'font-size:clamp(17px,2.2vw,22px);overflow-wrap:anywhere' : '' }, b), h('span', null, l), sub ? h('span', { class: 'delta' }, sub) : null);
   const short = aD ? days.filter(d => (sval(d, 'schlafdauer') ?? 99) < 7).length : 0;
   const tiles = h('div', { class: 'stats5' },
     tile(aD ? fS('schlafdauer', aD.m) : '–', 'Ø Schlafdauer', aD ? aD.n + ' Nächte, davon ' + short + ' unter 7 h' : ''),
@@ -616,15 +616,15 @@ function secGesundheit(info) {
 }
 
 /* ---------- Kreativität ---------- */
-const KR = [['kr_musik', 'Musik', 'var(--c1)'], ['kr_schreiben', 'Schreiben', 'var(--c2)'], ['kr_malen', 'Malen', 'var(--c3)'], ['kr_dnd', 'DnD', 'var(--c4)']];
+const KR = [['kr_musik', 'Musik', 'var(--c1)'], ['kr_schreiben', 'Schreiben', 'var(--c2)'], ['kr_malen', 'Malen', 'var(--c3)'], ['kr_dnd', 'DnD', 'var(--c4)'], ['kr_prog', 'Programmieren', 'var(--c5)']];
 function secKreativ(info) {
   const days = info.days, tot = days.map(d => sval(d, 'kr_gesamt')), have = tot.filter(x => x != null);
-  if (!have.length) return sec('kreativ', 'Kreativität', 'Musik, Schreiben, Malen und DnD', h('p', { class: 'empty' }, 'Sobald du im Tagebuch Kreativzeit einträgst, erscheint hier die Auswertung.'));
+  if (!have.length) return sec('kreativ', 'Kreativität', 'Musik, Schreiben, Malen, DnD und Programmieren', h('p', { class: 'empty' }, 'Sobald du im Tagebuch Kreativzeit einträgst, erscheint hier die Auswertung.'));
   const sum = have.reduce((a, b) => a + b, 0), activeDays = have.filter(x => x > 0).length;
   const set = new Set(); DM.forEach((e, d) => { if ((e.sl.kr_gesamt || 0) > 0) set.add(d); });
   const r = runs(set);
   const per = KR.map(([k, l, c]) => ({ k, l, c, v: days.reduce((a, d) => a + (sval(d, k) || 0), 0) })).sort((a, b) => b.v - a.v);
-  const tile = (b, l, sub) => h('div', { class: 'card stat' }, h('b', { class: 'num' }, b), h('span', null, l), sub ? h('span', { class: 'delta' }, sub) : null);
+  const tile = (b, l, sub) => h('div', { class: 'card stat' }, h('b', { class: 'num', style: String(b).length > 9 ? 'font-size:clamp(17px,2.2vw,22px);overflow-wrap:anywhere' : '' }, b), h('span', null, l), sub ? h('span', { class: 'delta' }, sub) : null);
   const tiles = h('div', { class: 'stats5' },
     tile(f1(sum) + ' h', 'Kreativzeit im Zeitraum', 'Ø ' + f1(mean(have)) + ' h an erfassten Tagen'),
     tile(activeDays + ' / ' + have.length, 'Tage mit Kreativzeit', Math.round(activeDays / have.length * 100) + ' % der erfassten Tage'),
@@ -640,7 +640,7 @@ function secKreativ(info) {
     const a = avgOver(yes, k), b = avgOver(no, k), ok = a && b && a.n >= 3 && b.n >= 3;
     return h('tr', null, h('td', null, l), h('td', null, ok ? f1(a.m) : '–'), h('td', null, ok ? f1(b.m) : '–'), h('td', null, ok ? (a.m - b.m >= 0 ? '+' : '−') + f1(Math.abs(a.m - b.m)) : '–'));
   });
-  return sec('kreativ', 'Kreativität', 'Musik, Schreiben, Malen und DnD',
+  return sec('kreativ', 'Kreativität', 'Musik, Schreiben, Malen, DnD und Programmieren',
     tiles,
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h2', null, 'Verteilung im Zeitraum'), hbars(per.map(p => ({ label: p.l, value: p.v, color: p.c, text: f1(p.v) + ' h' + (sum ? ' · ' + Math.round(p.v / sum * 100) + ' %' : '') })), Math.max(0.5, per[0].v))),
@@ -649,7 +649,7 @@ function secKreativ(info) {
         h('p', { class: 'hint' }, yes.length + ' Tage mit, ' + no.length + ' Tage ohne Kreativzeit. Aussagen dazu erst ab 3 Tagen je Seite. Prüfung auf Zusammenhänge steht unter „Zusammenhänge“.'))),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Kreativzeit pro Woche'), stack, legend(KR.map(k => [k[1], k[2]]))),
     h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Verlauf pro Tag'), metaChart(info, 'kr_gesamt', 'Kreativzeit gesamt'),
-      note('Die Kreativzeit kommt aus den vier Reglern Musik, Schreiben, Malen und DnD. Das Icon „Kreativ“ bei den Aktivitäten ist davon getrennt und fließt hier nicht ein.')));
+      note('Die Kreativzeit kommt aus den fünf Reglern Musik, Schreiben, Malen, DnD und Programmieren. Das Icon „Kreativ“ bei den Aktivitäten ist davon getrennt und fließt hier nicht ein.')));
 }
 
 /* ---------- Seite ---------- */
@@ -659,10 +659,12 @@ function viewAnalyse() {
 }
 /* Testmodus: führt fn kurz mit dem Testdatensatz aus; deine echten Daten (S) bleiben unberührt. */
 let DEMO_CACHE = null;
+let WD_DEPTH = 0;
 function withData(fn) {
-  if (!AN.demo) return fn();
+  if (!AN.demo || WD_DEPTH > 0) return fn();
+  WD_DEPTH++;
   const real = S; S = DEMO_CACHE || (DEMO_CACHE = buildDemoData());
-  try { buildDM(); return fn(); } finally { S = real; DM = new Map(); WK = new Set(); }
+  try { buildDM(); return fn(); } finally { WD_DEPTH--; S = real; DM = new Map(); WK = new Set(); }
 }
 function viewAnalyseCore() {
   buildDM();

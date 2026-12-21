@@ -309,7 +309,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const TB = 'logbuch.tomb.v1';
 let S = lsGet(LS, {});          // id -> Dokument
 let TOMB = lsGet(TB, {});       // id -> Zeitpunkt der Löschung (für den Abgleich)
-const APP_VERSION = '2026-12-21.2';
+const APP_VERSION = '2026-12-21.3';
 let pending = lsGet(PQ, {});    // id -> 'set' | 'del'
 let db = null, path = '', col = null;
 
@@ -639,6 +639,7 @@ const SLIDER_OPTS = {
   kr_schreiben: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
   kr_malen: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
   kr_dnd: { min: 0, max: 6, step: 0.5, def: 0, fmt: v => hFmt(v) },
+  kr_prog: { min: 0, max: 8, step: 0.5, def: 0, fmt: v => hFmt(v) },
   kr_gesamt: { min: 0, max: 12, step: 0.5, def: 0, fmt: v => hFmt(v) },
   produktiv_h: { min: 0, max: 12, step: 0.5, def: 0, fmt: v => hFmt(v) },
   lernen_h: { min: 0, max: 10, step: 0.5, def: 0, fmt: v => hFmt(v) },
@@ -655,7 +656,7 @@ function derivedSleep(sl) {
   const m = ((sl.aufstehen - (1080 + sl.bett) % 1440) + 1440) % 1440;
   return m > 0 && m <= 960 ? m / 60 : null;
 }
-const KR_KEYS = ['kr_musik', 'kr_schreiben', 'kr_malen', 'kr_dnd'];
+const KR_KEYS = ['kr_musik', 'kr_schreiben', 'kr_malen', 'kr_dnd', 'kr_prog'];
 /* Gesamte Kreativzeit in Stunden aus den Einzelreglern, sonst null. */
 function derivedCreative(sl) { const v = KR_KEYS.map(k => sl[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; }
 const sliderMeta = k => SLIDER_OPTS[k] || { min: 0, max: 10, step: 1, def: 5, fmt: v => String(Math.round(v * 10) / 10).replace('.', ',') };
@@ -667,7 +668,7 @@ const SLIDER_GROUPS = [
   ['Gefühl', [['glueck', 'Glücklich sein', 'unglücklich', 'sehr glücklich'], ['ruhe', 'Innere Ruhe', 'unruhig', 'sehr ruhig'], ['stress', 'Stress', 'entspannt', 'sehr gestresst']], 'befinden'],
   ['Sinn', [['sinn', 'Sinn', 'sinnlos', 'sehr sinnvoll'], ['erfolg', 'Erfolgsgefühl', 'keins', 'stark']], 'befinden'],
   ['Alltag, Stunden', [['produktiv_h', 'Produktiv', '0 h', '12 h'], ['lernen_h', 'Lernen', '0 h', '10 h'], ['sport_h', 'Sport', '0 h', '4 h'], ['zocken_h', 'Zocken', '0 h', '10 h'], ['short_h', 'Short Content', '0 h', '6 h'], ['long_h', 'Long Content', '0 h', '6 h']], 'befinden'],
-  ['Kreativzeit', [['kr_musik', 'Musik', '0 h', '6 h'], ['kr_schreiben', 'Schreiben', '0 h', '6 h'], ['kr_malen', 'Malen', '0 h', '6 h'], ['kr_dnd', 'DnD', '0 h', '6 h'], ['kr_gesamt', 'Kreativzeit gesamt', '0 h', '12 h', { derived: true }]], 'kreativitaet'],
+  ['Kreativzeit', [['kr_musik', 'Musik', '0 h', '6 h'], ['kr_schreiben', 'Schreiben', '0 h', '6 h'], ['kr_malen', 'Malen', '0 h', '6 h'], ['kr_dnd', 'DnD', '0 h', '6 h'], ['kr_prog', 'Programmieren', '0 h', '8 h'], ['kr_gesamt', 'Kreativzeit gesamt', '0 h', '12 h', { derived: true }]], 'kreativitaet'],
   ['Zeit und Gefühl', [['sex_zeit', 'Zeit für Sexualität', '0 h', '6 h'], ['sex_gefuehl', 'Wie es mir damit geht', 'schlecht', 'sehr gut']], 'sexualitaet']
 ];
 const DURS = [15, 30, 60, 90, 120, 180, 240, 360, 480];
@@ -754,7 +755,7 @@ function viewTagebuch() {
   function hintSync() {
     const d = derivedSleep(cur.sliders), m = d != null ? Math.round(d * 60) : 0;
     const c = derivedCreative(cur.sliders);
-    crInfo.textContent = c != null ? 'Kreativzeit gesamt: ' + hFmt(c) + ', berechnet aus den vier Reglern.' : 'Die Gesamtzeit wird aus den vier Reglern berechnet.';
+    crInfo.textContent = c != null ? 'Kreativzeit gesamt: ' + hFmt(c) + ', berechnet aus den fünf Reglern.' : 'Die Gesamtzeit wird aus den fünf Reglern berechnet.';
     sleepInfo.textContent = d != null ? 'Schlafdauer: ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min, berechnet aus Bett- und Aufstehzeit.' : 'Die Schlafdauer wird aus Bett- und Aufstehzeit berechnet.';
   }
   /* alte Einträge zuordnen */
