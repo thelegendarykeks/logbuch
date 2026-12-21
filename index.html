@@ -98,6 +98,7 @@ button.item:hover .t{color:var(--accent)}
 .ex:first-of-type{border-top:0;padding-top:0}
 .set{display:grid;grid-template-columns:28px 1fr 1fr 44px;gap:8px;align-items:center;margin-top:8px}
 .set.sec{grid-template-columns:28px 1fr 44px}
+.tplrow input.tplkg{flex:none;min-width:0;width:64px;min-height:36px;padding:4px 8px;text-align:center}
 .tplrow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
 .tplrow input{flex:1;min-width:160px}
 .set .n{color:var(--muted);font-size:14px;text-align:center}
@@ -408,7 +409,7 @@ function viewHeute() {
 let gym = { tab: 'training', draft: null, choose: false };
 /* Startvorlagen, in „Vorlagen“ anpassbar. Erst beim Ändern werden sie gespeichert. */
 const DEFAULT_TPLS = [
-  { id: 't_torso', name: 'Torso', exercises: [{ name: 'Bankdrücken', sets: 3 }, { name: 'Rudern', sets: 3 }, { name: 'Schulterdrücken', sets: 3 }, { name: 'Klimmzüge', sets: 3 }, { name: 'Plank', sets: 3, mode: 'dauer' }] },
+  { id: 't_torso', name: 'Torso', exercises: [['Schrägbankdrücken', 40], ['Klimmzüge', 14], ['Latzug', 40], ['Schulterdrücken', 14], ['T-Bar', 40], ['Seitheben', 59], ['Butterfly', 66], ['Butterfly (Reverse)', 59], ['Rudern', 45], ['Unterer Rücken', 25]].map(([name, kg]) => ({ name, sets: 3, kg })) },
   { id: 't_limbs', name: 'Limbs', exercises: [{ name: 'Kniebeugen', sets: 3 }, { name: 'Rumänisches Kreuzheben', sets: 3 }, { name: 'Ausfallschritte', sets: 3 }, { name: 'Bizepscurls', sets: 3 }, { name: 'Trizepsdrücken', sets: 3 }, { name: 'Wadenheben', sets: 3 }] },
   { id: 't_dehnen', name: 'Dehnen', exercises: ['Hüftbeuger', 'Oberschenkel hinten', 'Oberschenkel vorne', 'Brust und Schultern', 'Nacken', 'Unterer Rücken'].map(n => ({ name: n, sets: 2, mode: 'dauer' })) }
 ];
@@ -418,9 +419,9 @@ function templates() {
   own.filter(x => !DEFAULT_TPLS.some(d => d.id === x.id) && !x.hidden).sort((p, q) => (p.created || 0) - (q.created || 0)).forEach(x => out.push(x));
   return out;
 }
-const blankSets = (mode, n) => Array.from({ length: n }, () => mode === 'dauer' ? { sec: '' } : { kg: '', reps: '' });
+const blankSets = (mode, n, kg) => Array.from({ length: n }, () => mode === 'dauer' ? { sec: '' } : { kg: kg != null && kg !== '' ? String(kg).replace('.', ',') : '', reps: '' });
 function newWorkout(tpl) {
-  const ex = tpl ? tpl.exercises.filter(e => e.name && e.name.trim()).map(e => ({ name: e.name, mode: e.mode || 'kraft', sets: blankSets(e.mode || 'kraft', e.sets || 3) })) : [];
+  const ex = tpl ? tpl.exercises.filter(e => e.name && e.name.trim()).map(e => ({ name: e.name, mode: e.mode || 'kraft', sets: blankSets(e.mode || 'kraft', e.sets || 3, e.kg) })) : [];
   gym.draft = { id: 'w_' + rid(), kind: 'workout', date: today(), name: tpl ? tpl.name : '', tpl: tpl ? tpl.id : null, exercises: ex };
   gym.isNew = true; gym.tab = 'training'; gym.choose = false;
 }
@@ -505,6 +506,7 @@ function viewTemplates() {
         h('input', { type: 'text', list: 'tpl-ex', 'aria-label': 'Übung ' + (i + 1), placeholder: 'Übung', value: ex.name, onchange: e => { ex.name = e.target.value; save(); } }),
         h('div', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' },
           h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ex.mode === 'dauer'), onclick: () => { ex.mode = ex.mode === 'dauer' ? 'kraft' : 'dauer'; save(); render(); } }, ex.mode === 'dauer' ? 'Dauer' : 'Gewicht'),
+          ex.mode === 'dauer' ? null : h('input', { type: 'text', inputmode: 'decimal', class: 'tplkg', 'aria-label': 'Startgewicht in kg, Übung ' + (i + 1), placeholder: 'kg', value: ex.kg != null ? String(ex.kg).replace('.', ',') : '', onchange: e => { const v = num(e.target.value); if (v == null) delete ex.kg; else ex.kg = v; save(); } }),
           h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Weniger Sätze', onclick: () => { ex.sets = Math.max(1, (ex.sets || 3) - 1); save(); render(); } }, '−'),
           h('span', { class: 'num small', style: 'min-width:48px;text-align:center' }, (ex.sets || 3) + (ex.mode === 'dauer' ? ' Durchg.' : ' Sätze')),
           h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Mehr Sätze', onclick: () => { ex.sets = Math.min(10, (ex.sets || 3) + 1); save(); render(); } }, '+'),
