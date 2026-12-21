@@ -326,7 +326,7 @@ function freeCompare(info) {
       const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Streudiagramm ' + px.label + ' gegen ' + py.label });
       svg.append(sv('rect', { x: m.l, y: m.t, width: iw, height: ih, class: 'sbg' }));
       const jx = metaStep(px), jy = metaStep(py);
-      xs.forEach((x, i) => svg.append(sv('circle', { class: 'dt', cx: X(x + jx * ((i * 7 % 11) - 5) / 5 * 0.3), cy: Y(ys[i] + jy * ((i * 5 % 13) - 6) / 6 * 0.3), r: 4.5 })));
+      xs.forEach((x, i) => svg.append(sv('circle', { class: 'fcdot', cx: X(x + jx * ((i * 7 % 11) - 5) / 5 * 0.3), cy: Y(ys[i] + jy * ((i * 5 % 13) - 6) / 6 * 0.3), r: 4.5 })));
       if (c) {
         const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; });
         const b = sxy / sxx, a = my - b * mx, xa = Math.min(...xs), xb = Math.max(...xs);
@@ -343,16 +343,18 @@ function freeCompare(info) {
       if (px.kind === 'bin' && py.kind === 'bin') {
         const cnt = [[0, 0], [0, 0]]; xs.forEach((x, i) => cnt[x][ys[i]]++);
         const rate = r => (cnt[r][0] + cnt[r][1]) ? cnt[r][1] / (cnt[r][0] + cnt[r][1]) * 100 : 0;
-        kids.push(hbars([{ label: 'mit „' + px.label + '“', value: rate(1), text: Math.round(rate(1)) + ' % (' + (cnt[1][0] + cnt[1][1]) + ' Tage)' }, { label: 'ohne', value: rate(0), text: Math.round(rate(0)) + ' % (' + (cnt[0][0] + cnt[0][1]) + ' Tage)' }], 100));
+        kids.push(hbars([{ color: 'var(--c1)', label: 'mit „' + px.label + '“', value: rate(1), text: Math.round(rate(1)) + ' % (' + (cnt[1][0] + cnt[1][1]) + ' Tage)' }, { color: 'var(--c2)', label: 'ohne', value: rate(0), text: Math.round(rate(0)) + ' % (' + (cnt[0][0] + cnt[0][1]) + ' Tage)' }], 100));
         kids.push(h('p', { class: 'ctext', style: 'margin:10px 0 4px' }, 'Anteil der Tage mit „' + py.label + '“' + (lag ? ' am Folgetag' : '') + '.'));
       } else {
         const a = v.filter((_, i) => g[i] === 1), b = v.filter((_, i) => g[i] === 0), w = a.length >= 3 && b.length >= 3 ? welch(a, b) : null;
         const mx = Math.max(mean(a) || 0, mean(b) || 0, 1e-9) * 1.1;
-        kids.push(hbars([{ label: 'mit „' + gv.label + '“', value: mean(a) || 0, text: (a.length ? fS(vv.k, mean(a)) : '–') + ' (' + a.length + ' Tage)' }, { label: 'ohne', value: mean(b) || 0, text: (b.length ? fS(vv.k, mean(b)) : '–') + ' (' + b.length + ' Tage)' }], mx));
+        kids.push(hbars([{ color: 'var(--c1)', label: 'mit „' + gv.label + '“', value: mean(a) || 0, text: (a.length ? fS(vv.k, mean(a)) : '–') + ' (' + a.length + ' Tage)' }, { color: 'var(--c2)', label: 'ohne', value: mean(b) || 0, text: (b.length ? fS(vv.k, mean(b)) : '–') + ' (' + b.length + ' Tage)' }], mx));
         kids.push(h('p', { class: 'ctext', style: 'margin:10px 0 4px' }, 'Durchschnitt von ' + vv.label + ', ' + (binX ? 'je nachdem ob „' + gv.label + '“' + (lag ? ' am Vortag' : '') + ' vorkam.' : 'je nachdem ob „' + gv.label + '“' + (lag ? ' am Folgetag' : '') + ' vorkam.')));
         kids.push(h('p', { class: 'cmeta' }, w ? 'Effektstärke d = ' + f2(Math.abs(w.d)) + ' · p ' + (w.p < 0.001 ? '< 0,001' : '= ' + f2(w.p)) + ' · ' + xs.length + ' Tage' : 'Zu wenige Tage in einer der Gruppen für eine Prüfung (mind. 3 je Seite).'));
       }
     }
+
+    if (xs.length >= 8) kids.push(h('div', { style: 'margin-top:16px' }, h('h3', { class: 'grp', style: 'margin:0 0 6px' }, 'Beide Werte im Verlauf'), pairLines(info, px, py)));
     kids.push(note('Einzelvergleich ohne Korrektur für Mehrfachvergleiche: Ein kleiner p-Wert ist hier nur ein Hinweis. Je mehr Paare du durchprobierst, desto eher findest du Zufallstreffer.'));
     out.replaceChildren(...kids);
   }
@@ -360,6 +362,25 @@ function freeCompare(info) {
   return h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Freier Vergleich'),
     h('p', { class: 'hint', style: 'margin:0 0 12px' }, 'Wähle zwei beliebige Werte und sieh dir an, wie sie im gewählten Zeitraum zusammenhängen.'),
     h('div', { class: 'fcgrid' }, mkSel('fx', 'Wert 1 (Einfluss)'), mkSel('fy', 'Wert 2 (Ergebnis)'), h('label', { class: 'fcsel' }, h('span', null, 'Zeitbezug'), lagSel)), out);
+}
+
+/* Zwei Werte im Zeitverlauf, jeweils auf 0 bis 100 % ihres Wertebereichs im Zeitraum skaliert, damit sie vergleichbar sind. */
+function pairLines(info, px, py) {
+  const W = 440, H = 200, m = { l: 12, r: 12, t: 10, b: 28 }, iw = W - m.l - m.r, ih = H - m.t - m.b, n = info.days.length;
+  const mk = v => { const vals = info.days.map(d => v.get(d)), f = vals.filter(x => x != null); if (!f.length) return null; const lo = Math.min(...f), hi = Math.max(...f); return { vals, lo, hi, nz: x => hi === lo ? 0.5 : (x - lo) / (hi - lo) }; };
+  const A = mk(px), B = mk(py); if (!A || !B) return h('p', { class: 'empty' }, 'Keine Daten im Zeitraum.');
+  const X = i => m.l + (n > 1 ? i / (n - 1) * iw : iw / 2), Y = v => m.t + ih - v * ih;
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Verlauf ' + px.label + ' und ' + py.label });
+  svg.append(sv('rect', { x: m.l, y: m.t, width: iw, height: ih, class: 'sbg' }));
+  [[A, 'var(--c1)', 'circle'], [B, 'var(--c2)', 'square']].forEach(([S_, col, shape]) => {
+    let d = '', pen = false;
+    S_.vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(S_.nz(v)).toFixed(1); pen = true; });
+    svg.append(sv('path', { d, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: 0.9 }));
+    if (n <= 60) S_.vals.forEach((v, i) => { if (v == null) return; const x = X(i), y = Y(S_.nz(v)); svg.append(shape === 'circle' ? sv('circle', { cx: x, cy: y, r: 3.5, fill: col }) : sv('rect', { x: x - 3.2, y: y - 3.2, width: 6.4, height: 6.4, fill: col, transform: `rotate(45 ${x} ${y})` })); });
+  });
+  [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => svg.append(text({ class: 'ax', x: X(i), y: H - 8, 'text-anchor': k === 0 ? 'start' : k === 2 ? 'end' : 'middle' }, fmt(info.days[i], { day: 'numeric', month: 'short' }))));
+  return h('div', null, svg, legend([[px.label + ' (' + fS(px.k, A.lo) + ' bis ' + fS(px.k, A.hi) + ')', 'var(--c1)'], [py.label + ' (' + fS(py.k, B.lo) + ' bis ' + fS(py.k, B.hi) + ')', 'var(--c2)']]),
+    h('p', { class: 'hint' }, 'Jede Linie ist auf ihren eigenen Wertebereich im Zeitraum skaliert (unten = kleinster, oben = größter Wert). Bei Zeiträumen bis 60 Tage markieren Kreise Wert 1 und Rauten Wert 2.'));
 }
 const metaStep = v => v.cat === 'slider' ? (metaOf(v.k).step || 1) : 0;
 
