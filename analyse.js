@@ -1,7 +1,7 @@
 "use strict";
 /* Analyse-Dashboard. Nutzt die Helfer und Daten aus index.html (S, all, h, sv, fmt, nf ...). */
 
-const AN = { range: 90, line: 'glueck', ex: null, demo: false };
+const AN = { fx: null, fy: null, flag: 0, range: 90, line: 'glueck', ex: null, demo: false };
 const RANGES = [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, 'Jahr'], [0, 'Alles']];
 const AGROUPS = [
   ['Arbeit & Lernen', ['homeoffice', 'office', 'arbeit', 'uni', 'lernen', 'it'], 'var(--c1)'],
@@ -285,8 +285,83 @@ function secCorr(info, corr) {
   return sec('korr', 'Zusammenhänge', 'Was hängt in deinen Daten miteinander zusammen?',
     body,
     note('Das sind Zusammenhänge, keine Ursachen. „belastbar“ heißt: Der Befund besteht auch nach Korrektur für viele gleichzeitige Vergleiche (FDR 10 %). „Hinweis“ ist auffällig, aber vorläufig. Geprüft: ' + corr.tested + ' Kombinationen, gleicher Tag und Folgetag.'),
+    freeCompare(info),
     ...hm);
 }
+
+
+/* ---------- Freier Vergleich ---------- */
+function freeCompare(info) {
+  const V = anVars(); V.push({ id: 'i:index', k: 'index', label: 'Wohlbefinden (Index)', kind: 'num', cat: 'index', get: wbIndex });
+  const byId = id => V.find(v => v.id === id);
+  if (!byId(AN.fx)) AN.fx = byId('s:schlafdauer') ? 's:schlafdauer' : V[0].id;
+  if (!byId(AN.fy)) AN.fy = byId('s:energie') ? 's:energie' : V[1].id;
+  if (AN.flag == null) AN.flag = 0;
+  const CATS = [['slider', 'Regler'], ['index', 'Index'], ['act', 'Aktivitäten'], ['symp', 'Beschwerden'], ['gym', 'Training'], ['metric', 'Tracker']];
+  const mkSel = (key, lbl) => {
+    const sel = h('select', { id: 'fc-' + key, 'aria-label': lbl }, CATS.map(([c, cl]) => { const items = V.filter(v => v.cat === c); return items.length ? h('optgroup', { label: cl }, items.map(v => h('option', { value: v.id }, v.label))) : null; }));
+    sel.value = AN[key]; sel.addEventListener('change', () => { AN[key] = sel.value; paint(); });
+    return h('label', { class: 'fcsel' }, h('span', null, lbl), sel);
+  };
+  const lagSel = h('select', { id: 'fc-lag', 'aria-label': 'Zeitversatz' }, h('option', { value: '0' }, 'am selben Tag'), h('option', { value: '1' }, 'am Folgetag (Wert 1 wirkt auf Tag danach)'));
+  lagSel.value = String(AN.flag); lagSel.addEventListener('change', () => { AN.flag = Number(lagSel.value); paint(); });
+  const out = h('div', { 'aria-live': 'polite' });
+  function paint() { withData(paint0); }
+  function paint0() {
+    const px = byId(AN.fx), py = byId(AN.fy), lag = AN.flag, xs = [], ys = [];
+    for (let i = 0; i < info.days.length; i++) {
+      const dy = info.days[i + lag]; if (!dy) continue;
+      const x = px.get(info.days[i]), y = py.get(dy); if (x != null && y != null) { xs.push(x); ys.push(y); }
+    }
+    const kids = [];
+    const lagTxt = lag ? ' (Wert 1 vom Vortag)' : '';
+    if (px.id === py.id && !lag) kids.push(h('p', { class: 'empty' }, 'Wähle zwei verschiedene Werte.'));
+    else if (xs.length < 8) kids.push(h('p', { class: 'empty' }, 'Zu wenig gemeinsame Tage (' + xs.length + '). Mindestens 8 nötig. Wähle einen längeren Zeitraum oder andere Werte.'));
+    else if (px.kind === 'num' && py.kind === 'num') {
+      const c = pearson(xs, ys);
+      const W = 440, H = 320, m = { l: 44, r: 12, t: 12, b: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+      const pad = (a, b) => { const d = (b - a) || 1; return [a - d * 0.06, b + d * 0.06]; };
+      const [x0, x1] = pad(Math.min(...xs), Math.max(...xs)), [y0, y1] = pad(Math.min(...ys), Math.max(...ys));
+      const X = v => m.l + (v - x0) / (x1 - x0) * iw, Y = v => m.t + ih - (v - y0) / (y1 - y0) * ih;
+      const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Streudiagramm ' + px.label + ' gegen ' + py.label });
+      svg.append(sv('rect', { x: m.l, y: m.t, width: iw, height: ih, class: 'sbg' }));
+      const jx = metaStep(px), jy = metaStep(py);
+      xs.forEach((x, i) => svg.append(sv('circle', { class: 'dt', cx: X(x + jx * ((i * 7 % 11) - 5) / 5 * 0.3), cy: Y(ys[i] + jy * ((i * 5 % 13) - 6) / 6 * 0.3), r: 4.5 })));
+      if (c) {
+        const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; });
+        const b = sxy / sxx, a = my - b * mx, xa = Math.min(...xs), xb = Math.max(...xs);
+        svg.append(sv('line', { class: 'avgm', x1: X(xa), y1: Y(a + b * xa), x2: X(xb), y2: Y(a + b * xb), 'stroke-width': 2.5 }));
+      }
+      [[x0 + (x1 - x0) * 0.06 / 1.12, 'start'], [x1 - (x1 - x0) * 0.06 / 1.12, 'end']].forEach(([v, an]) => svg.append(text({ class: 'ax', x: X(v), y: H - 22, 'text-anchor': an }, fS(px.k, v))));
+      svg.append(text({ class: 'ax', x: m.l + iw / 2, y: H - 4, 'text-anchor': 'middle' }, px.label + lagTxt + '  →'));
+      [[y0 + (y1 - y0) * 0.06 / 1.12], [y1 - (y1 - y0) * 0.06 / 1.12]].forEach(([v]) => svg.append(text({ class: 'ax', x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, fS(py.k, v))));
+      kids.push(svg);
+      kids.push(h('p', { class: 'ctext', style: 'margin:10px 0 4px' }, c ? (Math.abs(c.r) < 0.1 ? 'Kein erkennbarer Zusammenhang' : (Math.abs(c.r) < 0.3 ? 'Schwacher' : Math.abs(c.r) < 0.5 ? 'Mäßiger' : 'Deutlicher') + (c.r > 0 ? ' gleichläufiger' : ' gegenläufiger') + ' Zusammenhang') : 'Keine Streuung in den Werten'));
+      if (c) kids.push(h('p', { class: 'cmeta' }, 'r = ' + f2(c.r) + ' · ' + xs.length + ' Tage · p = ' + (c.p < 0.001 ? '< 0,001' : f2(c.p))));
+    } else {
+      const binX = px.kind === 'bin', g = binX ? xs : ys, v = binX ? ys : xs, vv = binX ? py : px, gv = binX ? px : py;
+      if (px.kind === 'bin' && py.kind === 'bin') {
+        const cnt = [[0, 0], [0, 0]]; xs.forEach((x, i) => cnt[x][ys[i]]++);
+        const rate = r => (cnt[r][0] + cnt[r][1]) ? cnt[r][1] / (cnt[r][0] + cnt[r][1]) * 100 : 0;
+        kids.push(hbars([{ label: 'mit „' + px.label + '“', value: rate(1), text: Math.round(rate(1)) + ' % (' + (cnt[1][0] + cnt[1][1]) + ' Tage)' }, { label: 'ohne', value: rate(0), text: Math.round(rate(0)) + ' % (' + (cnt[0][0] + cnt[0][1]) + ' Tage)' }], 100));
+        kids.push(h('p', { class: 'ctext', style: 'margin:10px 0 4px' }, 'Anteil der Tage mit „' + py.label + '“' + (lag ? ' am Folgetag' : '') + '.'));
+      } else {
+        const a = v.filter((_, i) => g[i] === 1), b = v.filter((_, i) => g[i] === 0), w = a.length >= 3 && b.length >= 3 ? welch(a, b) : null;
+        const mx = Math.max(mean(a) || 0, mean(b) || 0, 1e-9) * 1.1;
+        kids.push(hbars([{ label: 'mit „' + gv.label + '“', value: mean(a) || 0, text: (a.length ? fS(vv.k, mean(a)) : '–') + ' (' + a.length + ' Tage)' }, { label: 'ohne', value: mean(b) || 0, text: (b.length ? fS(vv.k, mean(b)) : '–') + ' (' + b.length + ' Tage)' }], mx));
+        kids.push(h('p', { class: 'ctext', style: 'margin:10px 0 4px' }, 'Durchschnitt von ' + vv.label + ', ' + (binX ? 'je nachdem ob „' + gv.label + '“' + (lag ? ' am Vortag' : '') + ' vorkam.' : 'je nachdem ob „' + gv.label + '“' + (lag ? ' am Folgetag' : '') + ' vorkam.')));
+        kids.push(h('p', { class: 'cmeta' }, w ? 'Effektstärke d = ' + f2(Math.abs(w.d)) + ' · p ' + (w.p < 0.001 ? '< 0,001' : '= ' + f2(w.p)) + ' · ' + xs.length + ' Tage' : 'Zu wenige Tage in einer der Gruppen für eine Prüfung (mind. 3 je Seite).'));
+      }
+    }
+    kids.push(note('Einzelvergleich ohne Korrektur für Mehrfachvergleiche: Ein kleiner p-Wert ist hier nur ein Hinweis. Je mehr Paare du durchprobierst, desto eher findest du Zufallstreffer.'));
+    out.replaceChildren(...kids);
+  }
+  paint();
+  return h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Freier Vergleich'),
+    h('p', { class: 'hint', style: 'margin:0 0 12px' }, 'Wähle zwei beliebige Werte und sieh dir an, wie sie im gewählten Zeitraum zusammenhängen.'),
+    h('div', { class: 'fcgrid' }, mkSel('fx', 'Wert 1 (Einfluss)'), mkSel('fy', 'Wert 2 (Ergebnis)'), h('label', { class: 'fcsel' }, h('span', null, 'Zeitbezug'), lagSel)), out);
+}
+const metaStep = v => v.cat === 'slider' ? (metaOf(v.k).step || 1) : 0;
 
 /* ---------- Überblick ---------- */
 function insights(info, corr) {
@@ -554,8 +629,14 @@ function secKreativ(info) {
 /* ---------- Seite ---------- */
 function viewAnalyse() {
   if (!AN.demo) return viewAnalyseCore();
-  const real = S; S = buildDemoData();
-  try { return viewAnalyseCore(); } finally { S = real; DM = new Map(); WK = new Set(); }
+  return withData(viewAnalyseCore);
+}
+/* Testmodus: führt fn kurz mit dem Testdatensatz aus; deine echten Daten (S) bleiben unberührt. */
+let DEMO_CACHE = null;
+function withData(fn) {
+  if (!AN.demo) return fn();
+  const real = S; S = DEMO_CACHE || (DEMO_CACHE = buildDemoData());
+  try { buildDM(); return fn(); } finally { S = real; DM = new Map(); WK = new Set(); }
 }
 function viewAnalyseCore() {
   buildDM();
