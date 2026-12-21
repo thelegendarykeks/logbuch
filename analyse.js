@@ -1,7 +1,7 @@
 "use strict";
 /* Analyse-Dashboard. Nutzt die Helfer und Daten aus index.html (S, all, h, sv, fmt, nf ...). */
 
-const AN = { range: 90, line: 'glueck', ex: null };
+const AN = { range: 90, line: 'glueck', ex: null, demo: false };
 const RANGES = [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, 'Jahr'], [0, 'Alles']];
 const AGROUPS = [
   ['Arbeit & Lernen', ['homeoffice', 'office', 'arbeit', 'uni', 'lernen', 'it'], 'var(--c1)'],
@@ -244,7 +244,7 @@ function corrText(r) {
   const ol = r.o.label, pl = r.p.label;
   if (r.type === 'bin') {
     const diff = r.m1 - r.m0, pred = r.p.cat === 'gym' ? 'Training' : '„' + pl + '“';
-    return (r.lag ? 'Am Tag nach ' : 'An Tagen mit ') + pred + ' ist ' + ol + ' im Schnitt ' + f1(Math.abs(diff)) + ' Punkte ' + (diff > 0 ? 'höher' : 'niedriger') + '.';
+    return (r.lag ? 'Am Tag nach ' : 'An Tagen mit ') + pred + ' ist ' + ol + ' im Schnitt ' + f1(Math.abs(diff)) + (HOURS.includes(r.o.k) ? ' Stunden ' : ' Punkte ') + (diff > 0 ? 'höher' : 'niedriger') + '.';
   }
   return 'Je höher ' + pl + (r.lag ? ' am Vortag' : '') + ', desto ' + (r.r > 0 ? 'höher' : 'niedriger') + ' ' + ol + (r.lag ? ' am Folgetag' : '') + '.';
 }
@@ -553,12 +553,19 @@ function secKreativ(info) {
 
 /* ---------- Seite ---------- */
 function viewAnalyse() {
+  if (!AN.demo) return viewAnalyseCore();
+  const real = S; S = buildDemoData();
+  try { return viewAnalyseCore(); } finally { S = real; DM = new Map(); WK = new Set(); }
+}
+function viewAnalyseCore() {
   buildDM();
   const info = rangeInfo(), corr = computeCorr(info);
   const tabs = h('div', { class: 'tabs', style: 'margin:0' }, RANGES.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(AN.range === v), onclick: () => { AN.range = v; render(); } }, l)));
   const jump = [['ueberblick', 'Überblick'], ['korr', 'Zusammenhänge'], ['befinden', 'Befinden'], ['gesundheit', 'Gesundheit'], ['kreativ', 'Kreativität'], ['aktivitaeten', 'Aktivitäten'], ['gym', 'Training'], ['tracker', 'Tracker']];
   return h('div', null,
-    h('div', { class: 'head' }, h('div', null, h('h1', null, 'Analyse'), h('p', { class: 'sub' }, 'Auswertung deiner Tagebuch-, Trainings- und Trackerdaten')), tabs),
+    h('div', { class: 'head' }, h('div', null, h('h1', null, 'Analyse'), h('p', { class: 'sub' }, AN.demo ? 'Testdatensatz: erfundene Beispieldaten, getrennt von deinen echten Einträgen' : 'Auswertung deiner Tagebuch-, Trainings- und Trackerdaten')), tabs),
+    h('div', { class: 'tabs', style: 'margin:0 0 12px;align-self:flex-start' }, [[false, 'Meine Daten'], [true, 'Testdatensatz']].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(AN.demo === v), onclick: () => { AN.demo = v; render(); } }, l))),
+    AN.demo ? h('div', { class: 'card', style: 'margin-bottom:12px;border-color:var(--accent)' }, h('h2', null, 'Testmodus'), h('p', { class: 'small', style: 'margin:0 0 8px' }, DEMO_DAYS + ' Tage Beispieldaten. Sie werden nicht gespeichert und fließen nicht in deine echte Analyse ein. Eingebaute Muster, die die Auswertung finden sollte:'), h('ul', { class: 'ins' }, DEMO_PATTERNS.map(x => h('li', null, x)))) : null,
     h('div', { class: 'jump' }, jump.map(([id, l]) => h('button', { class: 'chip', type: 'button', onclick: () => document.getElementById('an-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, l))),
     secOverview(info, corr), secCorr(info, corr), secBefinden(info), secGesundheit(info), secKreativ(info), secAktivitaeten(info), secGym(info), secHabTrack(info));
 }
