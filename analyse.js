@@ -6,7 +6,7 @@ const RANGES = [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, 'Jahr'], 
 const AGROUPS = [
   ['Arbeit & Lernen', ['homeoffice', 'office', 'arbeit', 'uni', 'lernen', 'it'], 'var(--c1)'],
   ['Bewegung', ['kraft', 'kardio', 'spiel', 'dehnen', 'draussen'], 'var(--c2)'],
-  ['Sozial', ['beziehung', 'freunde', 'gespraeche'], 'var(--c3)'],
+  ['Sozial', ['beziehung', 'partner', 'freunde', 'gespraeche'], 'var(--c3)'],
   ['Erholung & Kreativ', ['meditation', 'lesen', 'zocken', 'zocken_komp', 'zocken_ent', 'kreativ', 'gedanken', 'urlaub'], 'var(--c4)'],
   ['Haushalt', ['haushalt'], 'var(--c5)']
 ];

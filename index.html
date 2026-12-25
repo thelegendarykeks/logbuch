@@ -343,7 +343,7 @@ function sanitizeStore(st) { const out = {}; for (const id in st) { const c = sa
 let S = lsGet(LS, {});          // id -> Dokument
 S = sanitizeStore(S);
 let TOMB = lsGet(TB, {});       // id -> Zeitpunkt der Löschung (für den Abgleich)
-const APP_VERSION = '2026-12-21.5';
+const APP_VERSION = '2026-12-25.1';
 let pending = lsGet(PQ, {});    // id -> 'set' | 'del'
 let db = null, path = '', col = null;
 
@@ -624,6 +624,7 @@ const ICONS = {
   lernen: ['M9 18h6', 'M10 21h4', 'M12 3a6 6 0 0 0-3.8 10.6c.7.6 1 1.4 1 2.4h5.6c0-1 .3-1.8 1-2.4A6 6 0 0 0 12 3z'],
   it: ['M8 7l-5 5 5 5', 'M16 7l5 5-5 5', 'M14 4l-4 16'],
   kreativ: ['M4 20l1-4L16 5l3 3L8 19z', 'M14 7l3 3'],
+  partner: [{ cx: 9, cy: 8, r: 3 }, { cx: 16, cy: 9, r: 2.500 }, 'M3 20c0-3.500 2.500-6 6-6s6 2.500 6 6', 'M15.500 14.200c3 0 5.500 2 5.500 5.300'],
   beziehung: ['M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z'],
   freunde: [{ cx: 9, cy: 8, r: 3 }, 'M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6', { cx: 17, cy: 9, r: 2.5 }, 'M17 14c2.8 0 5 2.2 5 5'],
   kraft: ['M3 9v6', 'M6 7v10', 'M18 7v10', 'M21 9v6', 'M6 12h12'],
@@ -662,6 +663,7 @@ const ACT_GROUPS = [
   ['Arbeit & Lernen', [['homeoffice', 'Arbeit (Homeoffice)'], ['office', 'Arbeit (Office)'], ['uni', 'Uni'], ['lernen', 'Lernen'], ['it', 'Weiterbildung IT']]],
   ['Sport & Bewegung', [['kraft', 'Krafttraining'], ['kardio', 'Kardio'], ['spiel', 'Sportspiel'], ['dehnen', 'Dehnen'], ['draussen', 'Draußen']]],
   ['Soziales', [['beziehung', 'Beziehung'], ['freunde', 'Freunde'], ['gespraeche', 'Tiefgründige Gespräche']]],
+  ['Sexualität', [['partner', 'Partner']]],
   ['Kopf & Kreativität', [['kreativ', 'Kreativ'], ['lesen', 'Lesen'], ['gedanken', 'Tiefgründige Gedanken'], ['meditation', 'Meditation']]],
   ['Freizeit & Alltag', [['zocken_komp', 'Zocken (kompetitiv)'], ['zocken_ent', 'Zocken (entspannt)'], ['urlaub', 'Urlaub'], ['haushalt', 'Haushalt']]]
 ];
